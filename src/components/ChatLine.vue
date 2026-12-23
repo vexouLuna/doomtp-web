@@ -16,12 +16,13 @@ const props = withDefaults(defineProps<{ lines: string | string[]; sign: string;
 })
 const source = computed(() => (Array.isArray(props.lines) ? props.lines : [props.lines]))
 const formatted = ref(true)
-const reflows = computed(() => props.block && props.pretty && source.value.some((l) => prettyEdits(l).length))
+const edits = computed(() => (props.block && props.pretty ? source.value.map(prettyEdits) : []))
+const reflows = computed(() => edits.value.some((e) => e.length))
 const rendered = computed(() =>
-  source.value.map((line) => {
+  source.value.map((line, i) => {
     const s = spans(line, tokenizer.value, { prefix: props.sign, context: props.context })
     if (props.signature) for (const x of s) if (x.cls === 'dtb-error') x.cls = undefined
-    return reflows.value && formatted.value ? applyEdits(s, prettyEdits(line)) : s
+    return reflows.value && formatted.value ? applyEdits(s, edits.value[i]) : s
   }),
 )
 const copied = ref(false)

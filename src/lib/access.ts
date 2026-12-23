@@ -4,6 +4,7 @@
 // The bot enforces all of this; the pages only avoid offering what it would refuse.
 import { rankOf } from './ranks'
 import { session } from './session'
+import { site } from './site'
 
 /** The built-in roles the web gates on; their ranks come from the bot (GET /roles, lib/ranks.ts). */
 type GateRole = 'moderator' | 'broadcaster'
@@ -75,7 +76,6 @@ export function rankIn(login: string): number {
 
 /** The highest rank the session has in any channel (what a page without one channel may offer). */
 function bestRank(): number {
-  if (isAdmin()) return rankOf('bot_admin') ?? Infinity
   return Math.max(0, ...(session.channels ?? []).map(rankIn))
 }
 
@@ -114,3 +114,7 @@ export const ownBanned = () => session.ownChannel?.status === 'banned'
 export const mayAddOwn = () => !!session.ownChannel && !session.ownChannel.joined && !ownBanned()
 /** Whether to offer the broadcaster a reconnect for more of their channel (anything short of the full tier). */
 export const mayUpgrade = () => !!session.ownChannel?.joined && !!session.ownChannel.tier && session.ownChannel.tier !== 'full'
+
+/** The channels the session runs, sorted; an admin's are every channel the bot knows. */
+export const ownChannels = (): string[] =>
+  (isAdmin() ? (site.info?.channels ?? []).map((c) => c.login) : [...(session.channels ?? [])]).sort()

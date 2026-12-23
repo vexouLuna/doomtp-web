@@ -5,9 +5,8 @@
 import { VxNavBar, VxSelect, type NavLink } from '@vex/ui'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { can, isAdmin } from '@/lib/access'
+import { can, ownChannels } from '@/lib/access'
 import { session } from '@/lib/session'
-import { site } from '@/lib/site'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,8 +25,7 @@ const LINKS = computed<NavLink[]>(() =>
 
 /** The channels to switch between: an admin's are every channel the bot knows. */
 const channels = computed(() => {
-  const logins = isAdmin() ? (site.info?.channels ?? []).map((c) => c.login) : [...(session.channels ?? [])]
-  return logins.sort().map((login) => ({
+  return ownChannels().map((login) => ({
     value: login,
     label: `#${login}`,
     sub: session.channelRoles?.[login] === 'broadcaster' ? 'yours' : undefined,

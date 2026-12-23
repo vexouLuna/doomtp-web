@@ -36,16 +36,33 @@ export function withSign(text: string, from: string, to: string): string {
   return from === to ? text : text.split(from).join(to)
 }
 
+/** A row with nothing known but the reference's own defaults; each builder overrides what it has. */
+const blank = () => ({
+  internal: false,
+  role: 'everyone',
+  description: '',
+  aliases: [] as string[],
+  params: [] as Param[],
+  examples: [] as CommandRow['examples'],
+  returns: {} as CommandRow['returns'],
+  cooldowns: [] as CommandRow['cooldowns'],
+  alwaysOn: false,
+  fixedPolicy: false,
+  owner: '',
+  version: 0,
+  body: '',
+})
+
 export function builtinRow(spec: Builtin, defaultPrefix: string, prefix = defaultPrefix): CommandRow {
   const summary = withSign(spec.summary, defaultPrefix, prefix)
   const description = spec.description !== spec.summary ? withSign(spec.description, defaultPrefix, prefix) : ''
   return {
+    ...blank(),
     key: `builtin:${spec.name}`,
     name: spec.name,
     usage: spec.usage,
     module: spec.module,
     kind: spec.kind === 'form' ? 'form' : 'built-in',
-    internal: false,
     role: spec.required_role,
     summary,
     description,
@@ -56,9 +73,6 @@ export function builtinRow(spec: Builtin, defaultPrefix: string, prefix = defaul
     cooldowns: Object.entries(spec.default_cooldowns).map(([role, c]) => ({ role, shared: c.tier_s, personal: c.user_s })),
     alwaysOn: spec.toggleable === false,
     fixedPolicy: spec.fixed_policy === true,
-    owner: '',
-    version: 0,
-    body: '',
     search: [spec.name, ...spec.aliases, spec.module, summary].join(' ').toLowerCase(),
   }
 }
@@ -73,6 +87,7 @@ export function customRow(
   const internal = command.internal === true
   const summary = command.summary || `custom command by @${command.owner}`
   return {
+    ...blank(),
     key: `${kind}:${module}:${name}`,
     name,
     usage: name,
@@ -81,14 +96,8 @@ export function customRow(
     internal,
     role,
     summary,
-    description: '',
-    aliases: [],
     params: command.params ?? [],
-    examples: [],
     returns: command.data ?? {},
-    cooldowns: [],
-    alwaysOn: false,
-    fixedPolicy: false,
     owner: command.owner,
     version: command.version,
     body: command.body,
@@ -99,25 +108,13 @@ export function customRow(
 /** A command the reference knows nothing more about than its name. */
 export function bareRow(name: string, module: string, summary: string): CommandRow {
   return {
+    ...blank(),
     key: `bare:${name}`,
     name,
     usage: name,
     module,
     kind: 'built-in',
-    internal: false,
-    role: 'everyone',
     summary,
-    description: '',
-    aliases: [],
-    params: [],
-    examples: [],
-    returns: {},
-    cooldowns: [],
-    alwaysOn: false,
-    fixedPolicy: false,
-    owner: '',
-    version: 0,
-    body: '',
     search: [name, module, summary].join(' ').toLowerCase(),
   }
 }

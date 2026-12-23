@@ -7,8 +7,8 @@ import { computed, reactive, ref } from 'vue'
 import { useResource } from '@vex/ui/utils'
 import { bytes, errorText } from '@vex/platform-web'
 import ChatLine from '@/components/ChatLine.vue'
-import { admin, type MyRun, type MyVariable, type Storage } from '@/lib/admin'
-import { shown, typedValue } from '@/lib/format'
+import { admin, type MyVariable, type Storage } from '@/lib/admin'
+import { runOutcome, shown, typedValue } from '@/lib/format'
 import { useAct } from '@/lib/useAct'
 
 const props = defineProps<{ show: 'variables' | 'runs' }>()
@@ -74,8 +74,6 @@ const runs = computed(() => {
   const all = data.value?.runs ?? []
   return q ? all.filter((r) => `${r.expr} ${r.channel ?? ''} ${r.message ?? ''} ${r.code ?? ''}`.toLowerCase().includes(q)) : all
 })
-const outcome = (r: MyRun): { label: string; tone: 'ok' | 'bad' | 'warn' } =>
-  r.cancelled_reason ? { label: r.cancelled_reason, tone: 'warn' } : r.code ? { label: r.code, tone: 'bad' } : { label: 'ok', tone: 'ok' }
 </script>
 
 <template>
@@ -121,7 +119,7 @@ const outcome = (r: MyRun): { label: string; tone: 'ok' | 'bad' | 'warn' } =>
           <template #cell-channel="{ row: r }">#{{ r.channel ?? r.channel_id }}</template>
           <template #cell-expr="{ row: r }"><ChatLine :lines="r.expr" sign="!" context="body" /></template>
           <template #cell-outcome="{ row: r }">
-            <VxChip :tone="outcome(r).tone">{{ outcome(r).label }}</VxChip>
+            <VxChip :tone="runOutcome(r).tone">{{ runOutcome(r).label }}</VxChip>
             <div v-if="r.message" class="vx-muted small">{{ r.message }}</div>
           </template>
           <template #cell-duration_ms="{ row: r }">{{ r.duration_ms === null ? '' : `${r.duration_ms} ms` }}</template>

@@ -247,8 +247,7 @@ const ROLE_FIELDS: [keyof Form, string, string][] = [
 .alt .grow { flex: 1 1 10rem; min-width: 0; }
 .add { justify-self: start; }
 .role { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.role code { display: block; }
-.role code { font-size: 12px; }
+.role code { display: block; font-size: 12px; }
 .bar { grid-column: 1 / -1; }
 .locked { font-size: 12px; margin: 0; }
 </style>

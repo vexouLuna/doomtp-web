@@ -3,7 +3,7 @@
 // (`callback`), and the channel's own wording for the readout commands (`customecho`). A reply is an expression,
 // set for the whole channel, one module or one command; a readout is a template.
 import { VxButton, VxDialog, VxEmptyState, VxField, VxInput, VxLoadState, VxSegmented, VxSelect, VxTable, type TableColumn } from '@vex/ui'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive } from 'vue'
 import { useResource } from '@vex/ui/utils'
 import { errorText } from '@vex/platform-web'
 import ChatLine from '@/components/ChatLine.vue'

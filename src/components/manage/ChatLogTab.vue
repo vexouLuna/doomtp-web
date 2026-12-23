@@ -7,16 +7,16 @@
 // or the whole page shows that way. Moderation names a moderator only when a moderator ticks "Show moderators". On the
 // public channel page (`public`) it has no moderation, which the bot leaves out for the public, and no coverage. A
 // chatter's name opens their user card.
-import { loadBadges, loadChannelEmotes, pairRedemptions, removalNote, toChatLine, type ChatLine as Line, type EmoteSet, type LogEntry, type RawBadges } from '@vex/platform-web/chat'
+import { loadBadges, loadChannelEmotes, pairRedemptions, removalNote, toChatLine, type ChatLine as Line, type LogEntry } from '@vex/platform-web/chat'
 import { ChatLine, UserCard } from '@vex/platform-web/vue'
 import { VxButton, VxCallout, VxCheckbox, VxDateInput, VxField, VxInput, VxLoadState, VxSelect } from '@vex/ui'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import { useResource } from '@vex/ui/utils'
 import { errorText } from '@vex/platform-web'
 import { statusOf } from '@/lib/api'
 import { admin } from '@/lib/admin'
 import LogCoverage from './LogCoverage.vue'
-import { localInput, loginOf } from '@/lib/format'
+import { localInput, loginOf, toggled } from '@/lib/format'
 import type { RawEntry, RawRow } from '@/lib/admin'
 
 const props = defineProps<{
@@ -98,37 +98,12 @@ const toggleKind = (k: Kind, on: boolean) => (form.kinds = on ? [...form.kinds, 
 
 // The channel's third-party emotes and its Twitch badges (the bot fetches those: they need its Twitch token), loaded
 // once per channel; the log shows without them until they come, or if they don't.
-const emotes = shallowRef<EmoteSet | null>(null)
-const badges = shallowRef<RawBadges | null>(null)
-watch(
-  () => props.login,
-  async (login, _, onCleanup) => {
-    badges.value = null
-    const ctl = new AbortController()
-    onCleanup(() => ctl.abort())
-    try {
-      badges.value = await loadBadges(`/api/v2/channels/${encodeURIComponent(login)}/badges`, { signal: ctl.signal })
-    } catch {
-      // aborted: a newer channel's load replaces it
-    }
-  },
-  { immediate: true },
-)
-watch(
-  () => props.channelId,
-  async (id, _, onCleanup) => {
-    emotes.value = null
-    if (!id) return
-    const ctl = new AbortController()
-    onCleanup(() => ctl.abort())
-    try {
-      emotes.value = await loadChannelEmotes(id, { signal: ctl.signal })
-    } catch {
-      // aborted: a newer channel's load replaces it
-    }
-  },
-  { immediate: true },
-)
+const badges = useResource((signal) => loadBadges(`/api/v2/channels/${encodeURIComponent(props.login)}/badges`, { signal }), {
+  source: () => props.login,
+}).data
+const emotes = useResource(async (signal) => (props.channelId ? loadChannelEmotes(props.channelId, { signal }) : null), {
+  source: () => props.channelId,
+}).data
 // ── what a line shows: removed text behind its reason, moderators unnamed ──
 /** Applies at once, like the view boxes beside it; only leaving them out asks the bot again. */
 function setRemoved(value: Removed) {
@@ -142,11 +117,7 @@ const showMods = ref(false)
 const selected = ref<string | null>(null)
 /** Removed messages clicked open, which stay open until clicked again. */
 const revealed = ref(new Set<string>())
-const toggle = (set: typeof revealed, id: string) => {
-  const next = new Set(set.value)
-  if (!next.delete(id)) next.add(id)
-  set.value = next
-}
+const toggle = (set: typeof revealed, id: string) => (set.value = toggled(set.value, id))
 function select(id: string, removed: boolean, ev: Event) {
   if ((ev.target as Element | null)?.closest('button, a')) return // the raw button, an emote's menu
   selected.value = selected.value === id ? null : id
