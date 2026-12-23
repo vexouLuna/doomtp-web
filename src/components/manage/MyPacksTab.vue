@@ -7,6 +7,7 @@ import { computed, reactive, ref } from 'vue'
 import { useResource } from '@vex/ui/utils'
 import { errorText } from '@vex/platform-web'
 import { admin, type MyPack } from '@/lib/admin'
+import { NAME } from '@/lib/format'
 import { useAct } from '@/lib/useAct'
 import PackTriggers from './PackTriggers.vue'
 
@@ -16,7 +17,6 @@ const { data, error, reload } = useResource(async () => {
 })
 const { busy, act } = useAct(reload)
 
-const NAME = /^[a-z0-9_]{1,32}$/
 const draft = reactive({ name: '', summary: '' })
 const name = computed(() => draft.name.trim().toLowerCase())
 async function create() {

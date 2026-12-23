@@ -280,6 +280,5 @@ function unpublish() {
 .pick { margin: 6px 0 14px; max-width: 100%; overflow-x: auto; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
 .end { text-align: right; }
-.nowrap { white-space: nowrap; }
 .publish { display: grid; gap: 12px; padding: 12px 14px; margin-top: 12px; max-width: 32rem; }
 </style>

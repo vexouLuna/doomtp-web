@@ -3,16 +3,10 @@
 import { PlatformClient } from '@vex/platform-web'
 import { auth } from './api'
 
-async function platformFetch(input: string, init: RequestInit = {}): Promise<Response> {
-  const res = await fetch(input, init)
-  if (res.status === 401) auth.onUnauthorized?.()
-  return res
-}
-
 export const platform = new PlatformClient({
   base: '/api/v2',
   csrf: () => auth.csrf,
-  fetch: platformFetch,
+  onUnauthorized: () => auth.onUnauthorized?.(),
   credentials: 'same-origin',
 })
 

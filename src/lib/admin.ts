@@ -1,7 +1,7 @@
 // The managing half of the bot's JSON API (ADR-0016, ADR-0026): the session, a channel's settings and logs, and
 // the bot's own. Every call needs the session cookie; writes also send its CSRF token (see `auth` in api.ts).
 import type { ChannelCommand, CommandRulePatch } from './modules'
-import { ProblemError, type AuditOut } from '@vex/platform-web'
+import { ProblemError, query as toQuery, type AuditOut } from '@vex/platform-web'
 import type { LogCoverage, LogEntry, LogQuery } from '@vex/platform-web/chat'
 import { request, type CustomCommand, type ExplainReport, type Publication } from './api'
 
@@ -176,9 +176,9 @@ export interface Trigger {
   pack?: string | null
   pack_key?: string | null
 }
-/** Triggers with nobody behind them: they take only the channel-wide cooldown (ADR-0031). */
 /** The bot's own events (ADR-0034): online at start or after a reconnect, updated, joined, modded or unmodded. */
 export const BOT_EVENTS = ['bot_online', 'bot_updated', 'bot_joined', 'bot_modded', 'bot_unmodded'] as const
+/** Triggers with nobody behind them: they take only the channel-wide cooldown (ADR-0031). */
 export const NO_CHATTER: readonly string[] = ['timer', 'cron', 'stream_online', 'stream_offline', ...BOT_EVENTS]
 export const TRIGGER_EVENTS = [
   'redemption', 'raid', 'sub', 'resub', 'gift_sub', 'cheer', 'follow', 'stream_online', 'stream_offline', 'pyramid',
@@ -207,15 +207,8 @@ export interface PackTrigger {
   cooldown_s: number
   user_cooldown_s: number
 }
-export interface PackTriggerBody {
-  type: string
-  expr: string
-  match?: Record<string, unknown>
-  schedule?: Record<string, unknown>
-  /** Left out, a replaced trigger keeps its own. */
-  cooldown_s?: number
-  user_cooldown_s?: number
-}
+/** Left out, a replaced trigger keeps its own cooldowns. */
+export type PackTriggerBody = Omit<TriggerBody, 'run_as_rank' | 'log_level'>
 /** A pack's clock fires at most every 15 minutes (ADR-0032). */
 export const PACK_MIN_EVERY_S = 900
 
@@ -287,7 +280,7 @@ export interface Run {
 }
 
 // The log's shapes (/api/v2/channels/{login}/log, ADR-0027) are the shared chat library's.
-export type { LogCoverage, LogEntry, LogQuery, LogUser } from '@vex/platform-web/chat'
+export type { LogCoverage, LogEntry, LogQuery } from '@vex/platform-web/chat'
 
 /** A log entry's row as the bot stored it (`raw=true`): EventSub's event, the IRC line as `{ line }`, or a rebuild of
  *  a row from before raw events were kept. Older bots leave it out. */
@@ -388,11 +381,8 @@ export const admin = {
   variables: (login: string) => request<{ variables: Variable[] }>(`${at(login)}/variables`),
   storage: (login: string) => request<Storage>(`${at(login)}/storage`),
   /** `!var list` over one namespace kept in the channel. */
-  variablesIn: (login: string, q: VariableQuery) => {
-    const params = new URLSearchParams()
-    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== '') params.set(k, String(v))
-    return request<{ variables: NamespacedVariable[]; has_more: boolean }>(`${at(login)}/variables?${params}`)
-  },
+  variablesIn: (login: string, q: VariableQuery) =>
+    request<{ variables: NamespacedVariable[]; has_more: boolean }>(`${at(login)}/variables${toQuery({ ...q })}`),
   /** `!var top channel.chatter.<name> [count]`. */
   variableTop: (login: string, name: string, count = 10) =>
     request<{ name: string; top: TopRow[] }>(`${at(login)}/variables/top?name=${encodeURIComponent(name)}&count=${count}`),
@@ -428,11 +418,8 @@ export const admin = {
   clearHostSecret: (pattern: string) => request<unknown>(`/http-hosts/${encodeURIComponent(pattern)}/secret`, json('DELETE')),
   setHttpLimits: (patch: Partial<HttpLimits>) => request<HttpLimits>('/http-limits', json('PATCH', patch)),
 
-  audit: (limit = 50, query: Omit<AuditQuery, 'limit'> = {}) => {
-    const params = new URLSearchParams({ limit: String(limit) })
-    for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== '') params.set(k, String(v))
-    return request<AuditPage>(`/audit?${params}`, {}, { v2: true })
-  },
+  audit: (limit = 50, query: Omit<AuditQuery, 'limit'> = {}) =>
+    request<AuditPage>(`/audit${toQuery({ limit, ...query })}`, {}, { v2: true }),
 
   explainAs: (body: { text: string; channel: string; as_user?: string; badges: string[]; run: boolean; context?: string }) =>
     request<ExplainReport>('/explain', json('POST', { context: 'line', ...body })),
@@ -498,10 +485,8 @@ export const admin = {
   cancelBackfill: (login: string, id: number) => request<unknown>(`${at(login)}/backfill/${id}`, json('DELETE')),
   /** When the bot was listening between `since` and `until` (now by default, both ISO 8601), the holes in between and
    *  what backfill made of each. */
-  coverage: (login: string, since: string, until?: string) => {
-    const params = new URLSearchParams({ since, ...(until ? { until } : {}) })
-    return request<LogCoverage>(`${at(login)}/log/coverage?${params}`, {}, { v2: true })
-  },
+  coverage: (login: string, since: string, until?: string) =>
+    request<LogCoverage>(`${at(login)}/log/coverage${toQuery({ since, until })}`, {}, { v2: true }),
   probe: (login: string) => request<{ login: string; capabilities: string[] }>(`${at(login)}/capabilities/probe`, json('POST')),
 
   // yours, wherever you are
@@ -576,16 +561,7 @@ export const admin = {
     request<unknown>(`/global/packs/${encodeURIComponent(name)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`, json('DELETE')),
 }
 
-export interface TriggerPatch {
-  enabled?: boolean
-  expr?: string
-  match?: Record<string, unknown>
-  schedule?: Record<string, unknown>
-  run_as_rank?: number
-  log_level?: string
-  cooldown_s?: number
-  user_cooldown_s?: number
-}
+export type TriggerPatch = Partial<Omit<TriggerBody, 'type'>> & { enabled?: boolean }
 export interface FilterBody {
   pattern: string
   kind: string

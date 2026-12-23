@@ -6,6 +6,7 @@
 import { VxButton, VxChip, VxInput, VxSwitch } from '@vex/ui'
 import { computed, ref, useSlots } from 'vue'
 import { type CommandRow, filterRows, nameLine } from '@/lib/commands'
+import { toggled } from '@/lib/format'
 import ChatLine from './ChatLine.vue'
 
 const props = withDefaults(
@@ -36,17 +37,13 @@ const folded = ref(new Set<string>())
 /** While searching, every module with a match stays open, so nothing found is hidden. */
 const isFolded = (module: string) => !query.value && folded.value.has(module)
 function fold(module: string) {
-  const next = new Set(folded.value)
-  if (!next.delete(module)) next.add(module)
-  folded.value = next
+  folded.value = toggled(folded.value, module)
 }
 const allFolded = computed(() => groups.value.length > 0 && groups.value.every((g) => folded.value.has(g.module)))
 const foldAll = () => (folded.value = allFolded.value ? new Set() : new Set(groups.value.map((g) => g.module)))
 const open = ref(new Set<string>())
 function toggle(key: string) {
-  const next = new Set(open.value)
-  if (!next.delete(key)) next.add(key)
-  open.value = next
+  open.value = toggled(open.value, key)
 }
 </script>
 

@@ -11,7 +11,7 @@ import { admin } from '@/lib/admin'
 import { api } from '@/lib/api'
 import { useAct } from '@/lib/useAct'
 import UserRef from '../UserRef.vue'
-import { loginOf } from '@/lib/format'
+import { loginOf, NAME } from '@/lib/format'
 
 const props = defineProps<{ login: string; sign: string }>()
 const { data, error, reload } = useResource(async () => {
@@ -24,7 +24,7 @@ const mayEdit = computed(() => can('commands.edit', props.login))
 // ── a new role, ranked below the session's own unless it's the broadcaster (the bot checks) ──
 const role = reactive({ name: '', rank: 50 })
 const rankMax = computed(() => (data.value ? Math.min(data.value.range[1], Math.max(data.value.range[0], data.value.your_rank - 1)) : 99))
-const validName = computed(() => /^[a-z0-9_]{1,32}$/.test(role.name.trim().toLowerCase()))
+const validName = computed(() => NAME.test(role.name.trim().toLowerCase()))
 async function create() {
   const name = role.name.trim().toLowerCase()
   if (!validName.value) return

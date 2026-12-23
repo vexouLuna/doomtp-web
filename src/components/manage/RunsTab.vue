@@ -5,7 +5,8 @@ import { computed, ref } from 'vue'
 import { useResource } from '@vex/ui/utils'
 import { errorText } from '@vex/platform-web'
 import ChatLine from '@/components/ChatLine.vue'
-import { admin, type Run } from '@/lib/admin'
+import { admin } from '@/lib/admin'
+import { runOutcome } from '@/lib/format'
 
 const props = defineProps<{ login: string; sign: string }>()
 const LIMITS = [50, 100, 200, 500].map((n) => ({ value: String(n), label: String(n) }))
@@ -29,8 +30,6 @@ const COLUMNS: TableColumn[] = [
   { key: 'duration_ms', label: 'Took', muted: true, nowrap: true },
   { key: 'user_id', label: 'User', muted: true, mono: true },
 ]
-const outcome = (r: Run): { label: string; tone: 'ok' | 'bad' | 'warn' } =>
-  r.cancelled_reason ? { label: r.cancelled_reason, tone: 'warn' } : r.code ? { label: r.code, tone: 'bad' } : { label: 'ok', tone: 'ok' }
 </script>
 
 <template>
@@ -46,7 +45,7 @@ const outcome = (r: Run): { label: string; tone: 'ok' | 'bad' | 'warn' } =>
         <template #cell-trigger_type="{ row }"><VxChip :tone="row.trigger_type ? 'accent' : 'default'">{{ row.trigger_type ?? 'command' }}</VxChip></template>
         <template #cell-expr="{ row }"><ChatLine :lines="row.expr" :sign="sign" context="body" /></template>
         <template #cell-code="{ row }">
-          <VxChip :tone="outcome(row).tone">{{ outcome(row).label }}</VxChip>
+          <VxChip :tone="runOutcome(row).tone">{{ runOutcome(row).label }}</VxChip>
           <div v-if="row.message" class="vx-muted small">{{ row.message }}</div>
         </template>
         <template #cell-duration_ms="{ value }">{{ value === null ? '' : `${value} ms` }}</template>
