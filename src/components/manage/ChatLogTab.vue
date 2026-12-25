@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // A channel's chat log as one timeline (/api/v2/channels/{login}/log), newest first unless asked otherwise:
 // messages as Twitch shows them (badges, colours, Twitch and 7TV/BTTV/FFZ emotes), notifications (subs, raids...)
-// and moderation as notices. Searched as `logsearch` does in chat, over a time range if given; the bot pages it with
-// a cursor, so the pages go older and back. A removed message shows as its reason, marked red, until it is clicked or
+// and moderation as notices, and the stream going live or offline as a divider. Searched as `logsearch` does in chat,
+// over a time range if given; the bot pages it with a cursor, so the pages go older and back. A removed message shows as its reason, marked red, until it is clicked or
 // "Removed: text" is picked. A hovered or clicked line can open the row the bot stored (EventSub's event or the IRC line),
 // or the whole page shows that way. Moderation names a moderator only when a moderator ticks "Show moderators". On the
 // public channel page (`public`) it has no moderation, which the bot leaves out for the public, and no coverage. A
@@ -16,8 +16,8 @@ import { errorText } from '@vex/platform-web'
 import { statusOf } from '@/lib/api'
 import { admin } from '@/lib/admin'
 import LogCoverage from './LogCoverage.vue'
-import { localInput, loginOf } from '@/lib/format'
-import type { RawEntry, RawRow } from '@/lib/admin'
+import { localInput, loginOf, uptime } from '@/lib/format'
+import type { RawEntry, RawRow, StreamEntry } from '@/lib/admin'
 
 const props = defineProps<{
   login: string
@@ -28,11 +28,12 @@ const props = defineProps<{
   channelId?: string
 }>()
 const PAGE = 100
-type Kind = LogEntry['kind']
+type Kind = RawEntry['kind']
 const KINDS: { value: Kind; label: string }[] = [
   { value: 'message', label: 'Messages' },
   { value: 'notification', label: 'Notifications' },
   ...(props.public ? [] : [{ value: 'moderation' as Kind, label: 'Moderation' }]),
+  { value: 'stream', label: 'Live and offline' },
 ]
 /** How removed messages show: their reason (click one for its text), their text, or not at all (the bot leaves them out). */
 type Removed = 'reason' | 'text' | 'out'
@@ -67,7 +68,7 @@ const { data, error, loading, reload } = useResource(
       since: iso(asked.value.since),
       until: iso(asked.value.until),
       order: asked.value.order === 'asc' ? 'asc' : undefined,
-      kind: asked.value.kinds.length === KINDS.length ? undefined : asked.value.kinds,
+      kind: asked.value.kinds, // always: the bot leaves `stream` out unless asked
       hide_removed: asked.value.removed === 'out',
       raw: true,
       cursor: cursors.value[page.value],
@@ -158,21 +159,37 @@ function clearOutside(ev: PointerEvent) {
 onMounted(() => document.addEventListener('pointerdown', clearOutside))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', clearOutside))
 const A_MODERATOR = { id: '', login: null, display_name: 'A moderator' }
-const unnamed = (e: RawEntry): RawEntry => (e.kind === 'moderation' && e.moderator ? { ...e, moderator: A_MODERATOR } : e)
-const lines = computed(() =>
+/** What a divider says: `Went live`, or `Went offline after 3h 12m`. */
+const streamNote = (e: StreamEntry) => ({
+  live: e.type === 'online',
+  text: e.type === 'online' ? 'Went live' : `Went offline after ${uptime((Date.parse(e.at) - Date.parse(e.started_at)) / 1000)}`,
+})
+const unnamed = (e: LogEntry): LogEntry => (e.kind === 'moderation' && e.moderator ? { ...e, moderator: A_MODERATOR } : e)
+/** One row of the log: a line of chat, or the stream's divider. */
+type Row = { id: string; at: string } & (
+  | { stream: ReturnType<typeof streamNote> }
+  | { stream?: undefined; line: Line; hidden: boolean; raw: RawRow | typeof MOD_HIDDEN | null | undefined }
+)
+const lines = computed(() => {
+  const items = data.value?.items ?? []
   // A redeem with a message shows once, as that message with its reward.
-  pairRedemptions((data.value?.items ?? []) as RawEntry[]).map((e) => {
+  const paired = new Map(pairRedemptions(items.filter((e): e is LogEntry & Pick<RawEntry, 'raw'> => e.kind !== 'stream')).map((e) => [e.id, e]))
+  return items.flatMap((item): Row[] => {
+    if (item.kind === 'stream') return [{ id: item.id, at: item.at, stream: streamNote(item) }]
+    const e = paired.get(item.id)
+    if (!e) return []
     const hideMod = e.kind === 'moderation' && !showMods.value
     const line = toChatLine(hideMod ? unnamed(e) : e, emotes.value, badges.value)
     const hidden = !!line.removed && asked.value.removed !== 'text' && !revealed.value.has(line.id)
-    return {
+    return [{
+      id: line.id,
       at: e.at,
       line: hidden && line.removed ? { ...line, tokens: [{ kind: 'text' as const, text: removalNote(line.removed) }] } : line,
       hidden,
       raw: hideMod ? MOD_HIDDEN : e.raw,
-    }
-  }),
-)
+    }]
+  })
+})
 
 // The user card a name opens, one at a time; it can narrow the log to that chatter.
 const card = shallowRef<{ line: Line; anchor: HTMLElement } | null>(null)
@@ -257,8 +274,12 @@ const paging = computed(() => (asked.value.order === 'asc' ? { back: 'Earlier', 
           <VxCheckbox v-model="allRaw" label="Show raw" />
         </div>
         <div class="chat vx-panel" :class="{ 'all-raw': allRaw }" role="log" :aria-busy="loading">
-          <template v-for="l in lines" :key="l.line.id">
-            <div v-if="allRaw" class="line raw-line" :class="{ removed: l.line.removed }">
+          <template v-for="l in lines" :key="l.id">
+            <div v-if="l.stream" class="stream" :class="{ live: l.stream.live }">
+              <time :datetime="l.at" :title="new Date(l.at).toLocaleString()">{{ stamp(l.at) }}</time>
+              <span>{{ l.stream.text }}</span>
+            </div>
+            <div v-else-if="allRaw" class="line raw-line" :class="{ removed: l.line.removed }">
               <time class="when" :datetime="l.at" :title="new Date(l.at).toLocaleString()">{{ stamp(l.at) }}</time>
               <code>{{ rawText(l.raw, false) }}</code>
             </div>
@@ -333,5 +354,10 @@ const paging = computed(() => (asked.value.order === 'asc' ? { back: 'Earlier', 
 .raw { margin: 2px 0 6px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
 .raw-line { display: flex; gap: 0; align-items: baseline; }
 .raw-line code { font-family: var(--vx-mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+/* The stream going live or offline: a rule across the log with its words in the middle. */
+.stream { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 8px; padding: 6px 0 6px 10px; color: var(--vx-muted); font-size: 12px; }
+.stream::before, .stream::after { content: ''; flex: 1; min-width: 12px; height: 1px; background: currentColor; opacity: 0.5; }
+.stream.live { color: var(--vx-ok); }
+.stream time { font-family: var(--vx-mono); font-size: 11px; white-space: nowrap; }
 .when { color: var(--vx-muted); font-family: var(--vx-mono); font-size: 11px; margin-right: 8px; white-space: nowrap; }
 </style>
