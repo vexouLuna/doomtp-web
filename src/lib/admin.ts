@@ -295,7 +295,17 @@ export interface RawRow {
   format: 'eventsub' | 'irc' | 'legacy' | null
   data: Record<string, unknown> | null
 }
-export type RawEntry = LogEntry & { raw?: RawRow | null }
+/** The stream going live or offline (doomtp-bot ADR-0041), sent only when `kind` asks for it. */
+export interface StreamEntry {
+  kind: 'stream'
+  id: string
+  at: string
+  type: 'online' | 'offline'
+  started_at: string
+  /** When it was last seen live; null while it is. */
+  ended_at: string | null
+}
+export type RawEntry = (LogEntry | StreamEntry) & { raw?: RawRow | null }
 
 /** A host `http get` may fetch; the secret shows its kind and name, never its value. */
 export interface HttpHost {
@@ -402,13 +412,13 @@ export const admin = {
   runs: (login: string, limit = 50) => request<{ runs: Run[] }>(`${at(login)}/runs?limit=${limit}`),
   /** The channel's log as one timeline (/api/v2), newest first unless `order` says; pass `next_cursor` back as
    *  `cursor`, with the same filters, for the page after. */
-  log: (login: string, query: LogQuery & { raw?: boolean } = {}) => {
+  log: (login: string, query: Omit<LogQuery, 'kind'> & { kind?: RawEntry['kind'][]; raw?: boolean } = {}) => {
     const params = new URLSearchParams()
     for (const [k, v] of Object.entries(query)) {
       if (Array.isArray(v)) for (const one of v) params.append(k, one)
       else if (v !== undefined && v !== '' && v !== false) params.set(k, String(v))
     }
-    return request<{ items: LogEntry[]; next_cursor: string | null }>(`${at(login)}/log?${params}`, {}, { v2: true })
+    return request<{ items: RawEntry[]; next_cursor: string | null }>(`${at(login)}/log?${params}`, {}, { v2: true })
   },
 
   variableLimits: () => request<{ defaults: Limits; overrides: LimitOverride[] }>('/variable-limits'),
