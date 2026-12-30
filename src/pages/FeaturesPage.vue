@@ -6,7 +6,7 @@ import ChatLine from '@/components/ChatLine.vue'
 import Cmd from '@/components/Cmd.vue'
 import DtpShell from '@/components/DtpShell.vue'
 import { api } from '@/lib/api'
-import { CONNECT_URL } from '@/lib/session'
+import { CONNECT_FULL_URL, CONNECT_URL } from '@/lib/session'
 import { BOT_CHANNEL, defaultSign } from '@/lib/site'
 
 const p = computed(defaultSign)
@@ -396,29 +396,30 @@ function roleSource(name: string): string {
       <h2 id="channels" class="vx-display">Channels and onboarding</h2>
       <p>
         <RouterLink to="/docs/start">Get started</RouterLink> has the steps. A broadcaster connects their channel at
-        <a :href="CONNECT_URL">/auth/connect</a> on this site, signing in to Twitch as the channel, and the bot joins.
-        Twitch asks whether they want to give the bot their channel point redemptions, subscriptions, cheers, raids
-        and stream title. They grant at least one and may refuse the rest: what they grant is what turns on, and the rest keeps
-        saying why it is off. It is taken back from <em>Connections</em> in their Twitch settings.
+        <a :href="CONNECT_URL">{{ CONNECT_URL }}</a> on this site, signing in to Twitch as the channel, and the bot joins.
+        That lets the bot read their channel point redemptions, subscriptions and cheers.
+        <a :href="CONNECT_FULL_URL">{{ CONNECT_FULL_URL }}</a> asks for full access, which adds the stream title, markers
+        and raids. What isn't granted keeps saying why it is off. Connecting again replaces the earlier grant, and it is taken back from <em>Connections</em> in their Twitch settings.
         <Cmd t="join" /> in <a :href="`https://www.twitch.tv/${BOT_CHANNEL}`" target="_blank" rel="noopener">#{{ BOT_CHANNEL }}</a>
-        answers with the same link.
+        answers with the first link.
       </p>
       <div class="table-scroll">
         <table class="vx-table is-stack">
           <thead><tr><th>Tier</th><th>What unlocks it</th><th>What it adds</th></tr></thead>
           <tbody>
             <tr><td>basic</td><td>added without connecting: from Manage after signing in, or by a bot admin</td><td>reading chat, replying, commands, timers, crons, stream on/off</td></tr>
-            <tr><td>moderator</td><td>the broadcaster mods the bot</td><td>follow events, moderation detail, higher send limits, no slow mode</td></tr>
-            <tr><td>full</td><td>anything granted when connecting</td><td>channel point redemptions, sub and cheer events, raids, the stream title, the chat bot badge</td></tr>
+            <tr><td>elevated</td><td>the broadcaster connects the channel</td><td>channel point redemptions, sub and cheer events</td></tr>
+            <tr><td>full</td><td>the broadcaster connects it with full access</td><td>also the stream title and category, markers and raids</td></tr>
+            <tr><td>any tier + mod</td><td>the broadcaster mods the bot</td><td>follow events, moderation detail and commands, higher send limits, no slow mode</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        A channel's tier is the highest it has reached, and modding and granting are separate: a channel can be
-        <code>full</code> without the bot being a moderator there.
+        A channel's tier is what its broadcaster granted. Modding the bot is separate: a channel can be
+        <code>full</code> without the bot being a moderator there, and <code>basic</code> with it.
       </p>
       <p>
-        The bot works out which tier it has by itself: it checks when it joins and again every hour, and that answer is
+        The bot works out whether it is a moderator by itself: it checks when it joins and again every hour, and that answer is
         what <Cmd t="help" />, <Cmd t="explain" /> and the admin pages report. Whether a channel is live comes from
         Twitch once a minute, which is what <code>only_live</code> and the <code>stream_online</code> trigger read.
       </p>

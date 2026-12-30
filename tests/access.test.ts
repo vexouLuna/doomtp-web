@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { can, isAdmin, manages, mayAddOwn, mayUpgrade, ownBanned, rankIn, reachesRole } from '../src/lib/access'
+import { can, isAdmin, manages, mayAddOwn, mayConnect, ownBanned, rankIn, reachesRole } from '../src/lib/access'
 import type { Session } from '../src/lib/admin'
 import { bounceOnce, refresh } from '../src/lib/session'
 import { stubBot } from './bot'
@@ -53,7 +53,7 @@ describe('can', () => {
     expect(can('channel.join')).toBe(false)
     expect(manages('BOB')).toBe(true)
     expect(mayAddOwn()).toBe(false)
-    expect(mayUpgrade()).toBe(true)
+    expect(mayConnect()).toBe(true)
   })
 
   it('takes custom roles from the rank the bot reports', async () => {
@@ -86,16 +86,18 @@ describe('can', () => {
     expect(isAdmin()).toBe(false)
   })
 
-  it('offers neither the join nor the upgrade to a channel that banned the bot', async () => {
+  it('offers neither the join nor connecting to a channel that banned the bot', async () => {
     await signIn({ role: 'user', user: USER, channels: [], own_channel: { login: 'alice', joined: false, status: 'banned', tier: 'basic' } })
     expect(ownBanned()).toBe(true)
     expect(mayAddOwn()).toBe(false)
-    expect(mayUpgrade()).toBe(false)
+    expect(mayConnect()).toBe(false)
   })
 
-  it('offers the upgrade only below the full tier', async () => {
-    await signIn({ role: 'moderator', user: USER, channels: ['alice'], own_channel: own(true, 'full') })
-    expect(mayUpgrade()).toBe(false)
+  it('offers connecting only on the basic tier', async () => {
+    for (const tier of ['elevated', 'full']) {
+      await signIn({ role: 'moderator', user: USER, channels: ['alice'], own_channel: own(true, tier) })
+      expect(mayConnect()).toBe(false)
+    }
   })
 })
 
