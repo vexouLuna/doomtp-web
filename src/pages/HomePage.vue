@@ -7,8 +7,8 @@ import Cmd from '@/components/Cmd.vue'
 import DtpShell from '@/components/DtpShell.vue'
 import StatsPanel from '@/components/StatsPanel.vue'
 import { api } from '@/lib/api'
-import { CONNECT_URL } from '@/lib/session'
-import { TIERS, defaultSign, loadSite, site } from '@/lib/site'
+import { CONNECT_FULL_URL, CONNECT_URL } from '@/lib/session'
+import { MOD_TITLE, TIERS, defaultSign, loadSite, site } from '@/lib/site'
 
 const sign = computed(defaultSign)
 const tries = computed(() => [`${sign.value}ping`, `${sign.value}random 1-100 | echo you rolled {_1}!`, `${sign.value}help`])
@@ -37,7 +37,8 @@ const START = [
         </p>
         <div class="join">
           <VxButton :href="CONNECT_URL" variant="primary">Add it to your channel</VxButton>
-          <VxButton to="/docs/start">How it works</VxButton>
+          <VxButton :href="CONNECT_FULL_URL" title="Also lets the bot change the stream title and category, place markers and start raids">Add with full access</VxButton>
+          <VxButton to="/docs/start" variant="ghost">How it works</VxButton>
         </div>
       </div>
       <div class="try vx-panel">
@@ -80,6 +81,7 @@ const START = [
         <div class="chan-top">
           <b class="chan-name" :title="`#${ch.login}`">#{{ ch.login }}</b>
           <VxChip :tone="ch.tier === 'full' ? 'ok' : 'default'" :title="TIERS[ch.tier]">{{ ch.tier }}</VxChip>
+          <VxChip v-if="ch.can_moderate" :title="MOD_TITLE">mod</VxChip>
           <VxChip v-if="ch.read_only" tone="warn" title="Bot speaks: off. It keeps logging but never sends a message here" class="ro"><span class="ell">Bot speaks: off</span></VxChip>
         </div>
         <div class="vx-muted small vx-mono">sign <code>{{ ch.prefix }}</code></div>

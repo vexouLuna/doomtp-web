@@ -30,7 +30,7 @@ import { errorText } from '@vex/platform-web'
 import { api, statusOf } from '@/lib/api'
 import { builtinRow, customRow } from '@/lib/commands'
 import { commandRows, moduleRows, publishedRows } from '@/lib/modules'
-import { CONNECT_URL, refresh, session } from '@/lib/session'
+import { CONNECT_FULL_URL, CONNECT_URL, refresh, session } from '@/lib/session'
 import { defaultSign, loadSite } from '@/lib/site'
 import { useAct, onOff } from '@/lib/useAct'
 
@@ -113,14 +113,15 @@ const statusChips = computed(() => {
   return [
     { k: 'status', v: c.status, tone: c.active && c.status === 'joined' ? 'ok' : 'bad' },
     { k: 'tier', v: c.tier, tone: c.tier === 'full' ? 'ok' : 'accent' },
+    ...(c.capabilities.includes('moderate') ? [{ k: 'bot is', v: 'mod', tone: 'ok' }] : []),
     { k: 'logging', v: onOff(c.log_enabled), tone: c.log_enabled ? 'ok' : 'default' },
     ...(c.public_log === undefined ? [] : [{ k: 'public log', v: onOff(c.public_log && c.log_enabled), tone: 'default' }]),
     { k: 'backfill', v: onOff(c.history_backfill), tone: 'default' },
     { k: 'automod', v: c.automod.action === 'timeout' ? `timeout ${c.automod.timeout_s}s` : c.automod.action, tone: c.automod.action === 'off' ? 'default' : 'ok' },
   ] as { k: string; v: string; tone: 'ok' | 'bad' | 'accent' | 'default' }[]
 })
-/** Only the broadcaster can grant the bot more: the upgrade is their own Twitch consent. */
-const mayUpgrade = computed(() => data.value?.channel.tier !== 'full' && session.channelRoles?.[props.login] === 'broadcaster')
+/** Only the broadcaster can grant the bot more: it is their own Twitch consent. */
+const isOwner = computed(() => session.channelRoles?.[props.login] === 'broadcaster')
 
 function saved(channel: Channel) {
   if (data.value) data.value = { ...data.value, channel }
@@ -178,12 +179,16 @@ async function part() {
           <VxChip v-for="cap in data.channel.capabilities" :key="cap">{{ cap }}</VxChip>
           <span v-if="!data.channel.capabilities.length" class="vx-muted small">none beyond chat</span>
           <VxButton v-if="can('channel.probe')" size="sm" variant="ghost" :loading="busy.has('probe')" @click="probe">Check again</VxButton>
+          <VxButton v-if="isOwner && data.channel.tier === 'elevated'" :href="CONNECT_FULL_URL" size="sm" variant="ghost" title="Also lets the bot change the stream title and category, place markers and start raids">Give full access</VxButton>
         </div>
 
-        <VxCallout v-if="mayUpgrade" tone="info" :title="`#${login} is on the ${data.channel.tier} tier`">
-          Some commands and triggers need more of your channel (followers, redemptions, bits). Reconnect to grant the
-          bot the full tier; you see on Twitch exactly what it asks for.
-          <template #actions><VxButton :href="CONNECT_URL" size="sm" variant="primary">Upgrade to the full tier</VxButton></template>
+        <VxCallout v-if="isOwner && data.channel.tier === 'basic'" tone="info" :title="`#${login} isn't connected`">
+          Some triggers need your channel connected (redemptions, cheers), and the title, marker and raid commands need
+          full access. You see on Twitch exactly what the bot asks for.
+          <template #actions>
+            <VxButton :href="CONNECT_URL" size="sm" variant="primary">Connect my channel</VxButton>
+            <VxButton :href="CONNECT_FULL_URL" size="sm">Connect with full access</VxButton>
+          </template>
         </VxCallout>
 
         <VxCallout v-if="data.channel.banned" tone="error" title="The bot left because it was banned here">

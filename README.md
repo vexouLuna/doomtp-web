@@ -92,8 +92,8 @@ ADR-0017 and ADR-0026):
     - In a channel they **moderate**: settings, modules, command rules, publications, triggers, filters, ignored
       users, backfill, runs and the chat log.
     - As the channel's **broadcaster**, also: logging, the "who may" roles, and leaving.
-    - **Anyone signed in** gets Me, Explain, their own changes in Audit, and a button to add the bot to their own
-      channel (at once), or to connect it for the full tier.
+    - **Anyone signed in** gets Me, Explain, their own changes in Audit, and buttons to add the bot to their own
+      channel: connected (elevated tier, the default), with full access, or at once without connecting.
 
   The bot refuses anything above your rank itself; the pages just don't offer it. Failures come back as
   `/admin/login?error=<reason>`.

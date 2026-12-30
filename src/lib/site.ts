@@ -30,9 +30,11 @@ export const BOT_CHANNEL = 'doomtopyramidsbot'
 /** What each channel tier means, for the tier chips (the tiers table on the features page has more). */
 export const TIERS: Record<string, string> = {
   basic: 'Basic: the bot reads chat and replies. Comes with joining',
-  moderator: 'Moderator: the broadcaster modded the bot, for follow events, moderation detail and higher send limits',
-  full: 'Full: the broadcaster connected the bot, for channel points, sub and cheer events and the chat bot badge',
+  elevated: 'Elevated: the broadcaster lets the bot read channel point redemptions, subs and cheers',
+  full: 'Full: elevated, and the bot may also change the stream title and category, place markers and start raids',
 }
+/** What the mod chip beside a tier means: the bot can be a moderator on any of them. */
+export const MOD_TITLE = 'The bot is a moderator here, for moderation commands, follow events and higher send limits'
 
 /** The bot's default command sign, or its long-standing default while /site loads. */
 export const defaultSign = () => site.info?.default_prefix ?? '🏜'
