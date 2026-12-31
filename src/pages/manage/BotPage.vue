@@ -9,6 +9,7 @@ import ManageShell from '@/components/ManageShell.vue'
 import BotGlobal from '@/components/manage/BotGlobal.vue'
 import HttpHostsPanel from '@/components/manage/HttpHostsPanel.vue'
 import LimitsPanel from '@/components/manage/LimitsPanel.vue'
+import RunLimitsPanel from '@/components/manage/RunLimitsPanel.vue'
 import '@/components/manage/tabs.css'
 import { can } from '@/lib/access'
 import { admin, health, type ApiKey } from '@/lib/admin'
@@ -154,6 +155,15 @@ const KEY_COLUMNS: TableColumn[] = [
             <template #cell-actions="{ row: k }"><VxButton size="sm" variant="danger" @click="revoking = k">Revoke</VxButton></template>
           </VxTable>
           <div class="row"><VxButton @click="keyOpen = true">New key</VxButton></div>
+        </section>
+
+        <section>
+          <h2 class="vx-eyebrow sec">Run limits</h2>
+          <p class="vx-muted small">
+            How much one line may do, in every channel, counting every command inside the custom commands it calls. The
+            same as <code>admin limit</code> in chat.
+          </p>
+          <RunLimitsPanel />
         </section>
 
         <section>

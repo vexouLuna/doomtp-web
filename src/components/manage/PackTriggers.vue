@@ -5,6 +5,7 @@
 import { VxButton, VxChip, VxConfirm, VxDialog, VxField, VxInput, VxRadioGroup, VxSelect, VxSwitch, VxTable, type TableColumn } from '@vex/ui'
 import { computed, reactive, ref } from 'vue'
 import ChatLine from '@/components/ChatLine.vue'
+import ExprInput from '@/components/ExprInput.vue'
 import TriggerCooldowns from '@/components/manage/TriggerCooldowns.vue'
 import TriggerTiming from '@/components/manage/TriggerTiming.vue'
 import { admin, NO_CHATTER, PACK_MIN_EVERY_S, TRIGGER_EVENTS, type MyPack, type PackTrigger, type PackTriggerBody } from '@/lib/admin'
@@ -165,7 +166,7 @@ const TRIGGER_COLUMNS: TableColumn[] = [
           cron-help="minute hour day month weekday, at most every 15 minutes. 0 18 * * fri is 18:00 on Fridays."
         />
         <VxField label="Expression" help="What it runs: this pack's commands, what the pack requires and the built-ins.">
-          <template #default="{ id }"><VxInput :id="id" v-model="form.expr" mono placeholder="echo hi {$chatter.display}" /></template>
+          <template #default="{ id }"><ExprInput :id="id" :key="form.kind" v-model="form.expr" :context="form.kind === 'listener' ? 'listener' : 'trigger'" placeholder="echo hi {$chatter.display}" /></template>
         </VxField>
         <TriggerCooldowns :form="form" :has-chatter="hasChatter" help="Seconds before it fires again in a channel. 0 is none." />
       </form>

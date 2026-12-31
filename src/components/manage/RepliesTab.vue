@@ -7,6 +7,7 @@ import { computed, reactive } from 'vue'
 import { useResource } from '@vex/ui/utils'
 import { errorText } from '@vex/platform-web'
 import ChatLine from '@/components/ChatLine.vue'
+import ExprInput from '@/components/ExprInput.vue'
 import { can } from '@/lib/access'
 import { admin, CALLBACK_KINDS, type Callback } from '@/lib/admin'
 import { useAct } from '@/lib/useAct'
@@ -148,7 +149,7 @@ async function saveEcho() {
         </template>
         <p v-else class="vx-muted small">For {{ where(scope) }}.</p>
         <VxField label="Says" help="An expression, as a command's body: echo wait {$cooldown.user_remaining}s">
-          <template #default="{ id }"><VxInput :id="id" v-model="reply.expr" mono placeholder="echo slow down" /></template>
+          <template #default="{ id }"><ExprInput :id="id" v-model="reply.expr" context="callback" :channel="login" placeholder="echo slow down" /></template>
         </VxField>
       </form>
       <template #actions="{ close }">

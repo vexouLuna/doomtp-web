@@ -308,6 +308,11 @@ export interface HttpHost {
   added_at: number | null
   added_by: string | null
 }
+/** How much one run may do: its commands, and custom commands inside each other. */
+export interface RunLimits {
+  commands: number
+  nesting: number
+}
 export interface HttpLimits {
   channel_per_minute: number
   host_per_minute: number
@@ -422,6 +427,8 @@ export const admin = {
       `/variable-limits/${encodeURIComponent(kind)}/${encodeURIComponent(user)}`,
       json('PATCH', patch),
     ),
+  runLimits: () => request<RunLimits & { max: RunLimits }>('/run-limits'),
+  setRunLimits: (patch: Partial<RunLimits>) => request<RunLimits>('/run-limits', json('PATCH', patch)),
   httpHosts: () => request<{ hosts: HttpHost[]; limits: HttpLimits }>('/http-hosts'),
   allowHost: (pattern: string, plainHttp = false) =>
     request<HttpHost>(`/http-hosts/${encodeURIComponent(pattern)}`, json('PUT', { plain_http: plainHttp })),

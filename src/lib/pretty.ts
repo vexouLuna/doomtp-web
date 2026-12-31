@@ -31,8 +31,10 @@ function words(text: string): { w: string; from: number; to: number }[] {
   return out
 }
 
-/** The edits that spread `text` over lines, or none when it is short and simple enough to stay as it is. */
+/** The edits that spread `text` over lines, or none when it is short and simple enough to stay as it is,
+ * or already laid out by whoever wrote it. */
 export function prettyEdits(text: string): Edit[] {
+  if (text.includes('\n')) return []
   const ws = words(text)
   const ops = ws.filter(({ w }) => OPERATORS.has(w)).length
   if (!ws.some(({ w }) => w === '(') && ops < 3 && text.length < 70) return []
