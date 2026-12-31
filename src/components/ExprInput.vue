@@ -18,6 +18,7 @@ onMounted(loadEditor)
 
 <template>
   <dtb-editor ref="editor" :context="context" :channel="channel || undefined" :hint="placeholder" @dtb-change="(e: CustomEvent<{ value: string }>) => (model = e.detail.value)">
-    <textarea :id="id" v-model="model" rows="3" spellcheck="false" :placeholder="placeholder"></textarea>
+    <!-- :value, not v-model, which fills it in only after the editor has read it. -->
+    <textarea :id="id" :value="model" @input="model = ($event.target as HTMLTextAreaElement).value" rows="3" spellcheck="false" :placeholder="placeholder"></textarea>
   </dtb-editor>
 </template>

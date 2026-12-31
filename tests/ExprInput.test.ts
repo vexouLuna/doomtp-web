@@ -3,11 +3,8 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ExprInput from '../src/components/ExprInput.vue'
 
-const show = () =>
-  mount(ExprInput, {
-    props: { modelValue: 'echo a', context: 'listener' },
-    global: { config: { compilerOptions: { isCustomElement: (tag) => tag === 'dtb-editor' } } },
-  })
+const options = { global: { config: { compilerOptions: { isCustomElement: (tag: string) => tag === 'dtb-editor' } } } }
+const show = () => mount(ExprInput, { ...options, props: { modelValue: 'echo a', context: 'listener' } })
 
 describe('ExprInput', () => {
   it('is an ordinary text box without the editor script', async () => {
@@ -24,5 +21,17 @@ describe('ExprInput', () => {
     expect(w.emitted('update:modelValue')).toEqual([['echo c']])
     await w.setProps({ modelValue: '' })
     expect((editor.element as HTMLElement & { value?: string }).value).toBe('')
+  })
+
+  it('has its text ready when the editor script is already loaded', () => {
+    // The real editor reads the textarea once, the moment it is put on the page.
+    let seen: string | undefined
+    customElements.define('dtb-editor', class extends HTMLElement {
+      connectedCallback() {
+        seen = this.querySelector('textarea')!.value
+      }
+    })
+    mount(ExprInput, { ...options, props: { modelValue: 'echo second' }, attachTo: document.body })
+    expect(seen).toBe('echo second')
   })
 })
