@@ -112,8 +112,8 @@ export const isMe = (userId: string) => session.user?.id === userId
 export const ownBanned = () => session.ownChannel?.status === 'banned'
 /** Whether to offer adding the bot to the user's own channel. */
 export const mayAddOwn = () => !!session.ownChannel && !session.ownChannel.joined && !ownBanned()
-/** Whether to offer the broadcaster a reconnect for more of their channel (anything short of the full tier). */
-export const mayUpgrade = () => !!session.ownChannel?.joined && !!session.ownChannel.tier && session.ownChannel.tier !== 'full'
+/** Whether to offer the broadcaster to connect their channel: the bot is in it, with nothing granted. */
+export const mayConnect = () => !!session.ownChannel?.joined && session.ownChannel.tier === 'basic'
 
 /** The channels the session runs, sorted; an admin's are every channel the bot knows. */
 export const ownChannels = (): string[] =>

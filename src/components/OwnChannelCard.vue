@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// The user's own channel: add the bot to it (at once: signing in with Twitch proved it's theirs), or, once it's
-// there on less than the full tier, reconnect to grant the bot the rest; or why it can't, when the channel banned
-// it. Shows nothing otherwise.
+// The user's own channel: add the bot to it, by connecting it or without (at once: signing in with Twitch proved it's
+// theirs), or, once it's there on the basic tier, connect it; or why it can't, when the channel banned it. Shows
+// nothing otherwise: elevated is a choice, not something to nag about.
 import { VxButton, VxCallout, useToast } from '@vex/ui'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { mayAddOwn, mayUpgrade, ownBanned } from '@/lib/access'
+import { mayAddOwn, mayConnect, ownBanned } from '@/lib/access'
 import { errorText } from '@vex/platform-web'
-import { CONNECT_URL, joinOwnChannel, session } from '@/lib/session'
+import { CONNECT_FULL_URL, CONNECT_URL, joinOwnChannel, session } from '@/lib/session'
 
 const toast = useToast()
 const router = useRouter()
@@ -33,12 +33,14 @@ async function add() {
 
 <template>
   <VxCallout v-if="mayAddOwn()" tone="info" :title="`Add doomtp-bot to #${session.ownChannel!.login}`" class="own">
-    The bot joins your channel straight away, as <code>join</code> does in chat, and you manage it from here. It
-    starts on the basic tier. Making it a moderator in your channel adds the moderator tools, and connecting your
-    channel lets it use channel points, subs, bits, raids and the stream's title.
+    Twitch asks you to let the bot read your channel points, subs and cheers, and then it joins. Full access also lets
+    it change the stream's title and category, place markers and start raids. You can add it without connecting too,
+    for commands and timers only.
     <p v-if="error" class="err">{{ error }}</p>
     <template #actions>
-      <VxButton variant="primary" size="sm" :loading="busy" @click="add">Add the bot to my channel</VxButton>
+      <VxButton :href="CONNECT_URL" variant="primary" size="sm">Add the bot to my channel</VxButton>
+      <VxButton :href="CONNECT_FULL_URL" size="sm">Add with full access</VxButton>
+      <VxButton variant="ghost" size="sm" :loading="busy" @click="add">Add without connecting</VxButton>
     </template>
   </VxCallout>
   <VxCallout v-else-if="ownBanned()" tone="warn" :title="`#${session.ownChannel!.login} banned the bot`" class="own">
@@ -46,14 +48,17 @@ async function add() {
     channel first, then ask for a rejoin.
   </VxCallout>
   <VxCallout
-    v-else-if="mayUpgrade()"
+    v-else-if="mayConnect()"
     tone="info"
-    :title="`#${session.ownChannel!.login} is on the ${session.ownChannel!.tier} tier`"
+    :title="`#${session.ownChannel!.login} isn't connected`"
     class="own"
   >
-    Connect your channel to let the bot use channel points, subs, bits, raids and the stream's title. Twitch asks you
-    to confirm what it gets, and you can grant only part of it.
-    <template #actions><VxButton :href="CONNECT_URL" size="sm" variant="primary">Upgrade to the full tier</VxButton></template>
+    Connect your channel to let the bot read channel points, subs and cheers. Full access also lets it change the
+    stream's title and category, place markers and start raids. Twitch asks you to confirm what it gets.
+    <template #actions>
+      <VxButton :href="CONNECT_URL" size="sm" variant="primary">Connect my channel</VxButton>
+      <VxButton :href="CONNECT_FULL_URL" size="sm">Connect with full access</VxButton>
+    </template>
   </VxCallout>
 </template>
 

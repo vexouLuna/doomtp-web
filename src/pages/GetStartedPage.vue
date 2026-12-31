@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // How a streamer gets the bot into their chat: connect the channel, optionally mod the bot, then try a command.
-// The tiers sit beside the steps, since each step is what moves a channel up one.
+// The tiers sit beside the steps, since the first step is where a broadcaster picks one.
 import { VxButton } from '@vex/ui'
 import { computed, ref } from 'vue'
 import ChatLine from '@/components/ChatLine.vue'
 import Cmd from '@/components/Cmd.vue'
 import DtpShell from '@/components/DtpShell.vue'
-import { CONNECT_URL } from '@/lib/session'
+import { CONNECT_FULL_URL, CONNECT_URL } from '@/lib/session'
 import { BOT_CHANNEL, defaultSign } from '@/lib/site'
 
 const p = computed(defaultSign)
@@ -35,11 +35,14 @@ async function copy(text: string) {
           <li>
             <h2 class="vx-display">Connect your channel</h2>
             <p>
-              Sign in to Twitch as your channel. Twitch asks what the bot may use: channel points, subs, cheers, raids
-              and your stream's title. Grant at least one and leave out what you like: what you grant is what turns on,
-              and the bot joins your chat as soon as you are back.
+              Sign in to Twitch as your channel and let the bot read your channel points, subs and cheers. It joins your
+              chat as soon as you are back. Full access also lets it change your stream's title and category, place
+              markers and start raids.
             </p>
-            <VxButton :href="CONNECT_URL" variant="primary">Connect with Twitch</VxButton>
+            <div class="connect">
+              <VxButton :href="CONNECT_URL" variant="primary">Connect with Twitch</VxButton>
+              <VxButton :href="CONNECT_FULL_URL">Connect with full access</VxButton>
+            </div>
             <p class="vx-muted small">
               You can take it back any time from <em>Connections</em> in your Twitch settings, or with
               <Cmd t="part" :sign="p" /> in your chat.
@@ -73,17 +76,19 @@ async function copy(text: string) {
 
         <aside class="tiers vx-panel">
           <h2 class="vx-display">What each tier adds</h2>
-          <p class="vx-muted small">A channel's tier is the highest one it has reached; it shows next to its name.</p>
+          <p class="vx-muted small">A channel's tier is what its broadcaster granted; it shows next to its name.</p>
           <dl>
             <dt>basic</dt>
             <dd><span class="how">In your chat without connecting: added from Manage after signing in here, or by a bot admin.</span> Reads chat and replies: commands, custom commands, timers, quotes, stream on and off.</dd>
-            <dt>moderator</dt>
-            <dd><span class="how">The bot is a moderator.</span> Follow events, moderation detail and commands, higher send limits, no slow mode.</dd>
+            <dt>elevated</dt>
+            <dd><span class="how">Connected, read-only.</span> Channel point redemptions, sub and cheer events.</dd>
             <dt>full</dt>
-            <dd><span class="how">Connected, with at least one thing granted.</span> Channel point redemptions, sub and cheer events, raids, the stream's title, the chat bot badge.</dd>
+            <dd><span class="how">Connected with full access.</span> Also the stream's title and category, markers and raids.</dd>
+            <dt>+ mod</dt>
+            <dd><span class="how">On any tier, when the bot is a moderator.</span> Follow events, moderation detail and commands, higher send limits, no slow mode.</dd>
           </dl>
           <p class="vx-muted small">
-            The bot checks its tier when it joins and every hour. More in
+            The bot checks whether it is a moderator when it joins and every hour. More in
             <RouterLink to="/docs/features#channels">Features</RouterLink>.
           </p>
         </aside>
@@ -110,6 +115,7 @@ async function copy(text: string) {
 .copyline { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
 .copyline .vx-code, .copyline p { flex: 1 1 auto; margin: 0; min-width: 0; }
 .copyline .vx-btn { margin: 0; flex: none; }
+.connect { display: flex; flex-wrap: wrap; gap: 10px; }
 .tiers { padding: 16px; }
 .tiers h2.vx-display { font-size: 18px; margin: 0 0 6px; }
 .tiers dl { margin: 12px 0; }

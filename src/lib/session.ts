@@ -80,8 +80,10 @@ export function twitchLoginUrl(next: string): string {
   return `/auth/admin/login?${new URLSearchParams({ next })}`
 }
 
-/** Where a broadcaster grants the bot more of their channel (a basic or moderator tier becomes full). */
-export const CONNECT_URL = '/auth/connect'
+/** Where a broadcaster connects their channel, adding the bot to it: read-only (the elevated tier), the default. */
+export const CONNECT_URL = '/auth/connect?tier=elevated'
+/** The same for the full tier, which may also change the channel. */
+export const CONNECT_FULL_URL = '/auth/connect'
 
 const BOUNCED = 'dtp:signin-bounced'
 /**
