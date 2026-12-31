@@ -96,7 +96,7 @@ function toggle(key: string) {
           >
             <ChatLine class="name" :class="{ internal: row.internal }" role="cell" :lines="nameLine(row, sign)" :sign="sign" signature />
             <span role="cell">
-              <VxChip v-if="row.internal" tone="warn" class="tag-internal" title="Only this pack's own commands call it; chat can't type it">⚙ internal</VxChip>
+              <VxChip v-if="row.internal" tone="warn" class="tag-internal" title="Only this pack's own commands and triggers call it; chat can't type it">⚙ internal</VxChip>
               <VxChip v-else :tone="row.role === 'everyone' ? 'ok' : 'accent'">{{ row.role }}</VxChip>
             </span>
             <span class="summary" role="cell">{{ row.summary }}<span v-if="slots.note" class="note"><slot name="note" :row="row"></slot></span></span>
@@ -107,7 +107,7 @@ function toggle(key: string) {
         <div v-if="open.has(row.key)" class="detail">
           <p v-if="row.description">{{ row.description }}</p>
           <p v-if="row.internal" class="vx-muted">
-            Internal to the <strong>{{ row.module }}</strong> pack: only its own commands call it, so it can't be typed in chat.
+            Internal to the <strong>{{ row.module }}</strong> pack: only its own commands and triggers call it, so it can't be typed in chat.
           </p>
           <p v-if="row.kind === 'form'" class="vx-muted">
             Part of the language rather than a command: it has no role, cooldown or switch of its own, and only the
