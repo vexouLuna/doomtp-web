@@ -36,7 +36,6 @@ export async function request<T>(path: string, init: RequestInit = {}, { v2 = fa
     if (response.status === 401) auth.onUnauthorized?.()
     throw await ProblemError.from(response)
   }
-  if (response.status === 204) return undefined as T
   const text = await response.text()
   if (!text) return undefined as T
   try {

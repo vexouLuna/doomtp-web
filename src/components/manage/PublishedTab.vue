@@ -112,7 +112,6 @@ async function setGrant(g: Grant, variable: string, on: boolean) {
   const run = () => (on ? admin.grant(props.login, g.name, variable) : admin.ungrant(props.login, g.name, variable))
   await act(`g:${g.name}:${variable}`, run, `${props.sign}${g.name} ${on ? 'may' : 'may no longer'} write channel.${variable}`)
 }
-const errText = errorText
 const ACTIONS: TableColumn = { key: 'actions', label: '', align: 'right', nowrap: true }
 const COLUMNS: TableColumn[] = [
   { key: 'name', label: 'Command' },
@@ -257,7 +256,7 @@ const NOT_HERE_COLUMNS: TableColumn[] = [
     <VxDialog v-model:open="pub.open" :title="`Publish in #${login}`" width="520px">
       <form id="pub-form" class="dialog-form" @submit.prevent="publish">
         <VxSegmented v-model="pub.what" :options="WHAT" label="What to publish" />
-        <VxCallout v-if="mine.error.value" tone="error" title="Couldn't load your commands">{{ errText(mine.error.value) }}</VxCallout>
+        <VxCallout v-if="mine.error.value" tone="error" title="Couldn't load your commands">{{ errorText(mine.error.value) }}</VxCallout>
         <template v-if="pub.what === 'command'">
           <VxField label="Your command" :help="mine.data.value && !mine.data.value.commands.length ? 'You have no commands yet: make one on your Me page.' : undefined">
             <template #default="{ id }">

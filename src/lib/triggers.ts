@@ -25,3 +25,26 @@ export const cooldowns = (t: { cooldown_s?: number; user_cooldown_s?: number }) 
 
 /** Events that need something the channel granted the bot (ADR-0007). */
 export const NEEDS: Record<string, string> = { follow: 'followers', redemption: 'redemptions', cheer: 'bits' }
+
+export const UNIT_S = { s: 1, m: 60, h: 3600 }
+export type Unit = keyof typeof UNIT_S
+
+/** A schedule as a trigger form's timing fields. The interval reads in the largest unit that holds it whole, else in `smallest`. */
+export function timingFields(schedule: Record<string, unknown>, fallbackS: number, smallest: 's' | 'm') {
+  const everyS = typeof schedule.every_s === 'number' ? schedule.every_s : fallbackS
+  const unit: Unit = everyS % 3600 === 0 ? 'h' : everyS % 60 === 0 ? 'm' : smallest
+  return {
+    every: everyS / UNIT_S[unit],
+    unit,
+    cron: typeof schedule.cron === 'string' ? schedule.cron : '',
+    onlyLive: !!schedule.only_live,
+    minLines: typeof schedule.min_chat_lines === 'number' ? schedule.min_chat_lines : 0,
+    jitter: typeof schedule.jitter_s === 'number' ? Math.round(schedule.jitter_s / 60) : 0,
+  }
+}
+
+/** The schedule's conditions, left out when unset. */
+export const timingBody = (f: { onlyLive: boolean; minLines: number }) => ({
+  ...(f.onlyLive ? { only_live: true } : {}),
+  ...(f.minLines ? { min_chat_lines: f.minLines } : {}),
+})

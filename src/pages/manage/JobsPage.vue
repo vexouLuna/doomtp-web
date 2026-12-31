@@ -5,7 +5,8 @@
 import type { JobKindOut } from '@vex/platform-web'
 import { JobsBrowser, jobFiltersFrom, jobFiltersQuery, type JobFilters } from '@vex/platform-web/vue'
 import { VxCallout } from '@vex/ui'
-import { computed, onMounted, ref } from 'vue'
+import { useResource } from '@vex/ui/utils'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ManageShell from '@/components/ManageShell.vue'
 import { can } from '@/lib/access'
@@ -19,15 +20,7 @@ const filters = computed<JobFilters>({
   set: (f) => router.replace({ query: jobFiltersQuery(f) }),
 })
 
-const kinds = ref<JobKindOut[] | null>(null)
-onMounted(async () => {
-  if (!allowed.value) return
-  try {
-    kinds.value = await platform.jobKinds()
-  } catch {
-    kinds.value = []
-  }
-})
+const { data: kinds } = useResource(async (): Promise<JobKindOut[] | null> => (allowed.value ? platform.jobKinds().catch(() => []) : null))
 </script>
 
 <template>

@@ -3,15 +3,17 @@
 // edited and deleted as `trigger` and `timer` do in chat; one runs at its creator's rank at most. A listener's
 // pattern can be tried on a line of chat first. Its cooldowns (ADR-0031) are one for the whole channel and one per
 // chatter, as `listen|event|timer cooldown` sets them; triggers with no chatter take only the first.
-import { VxButton, VxCheckbox, VxChip, VxConfirm, VxDialog, VxEmptyState, VxField, VxInput, VxRadioGroup, VxSelect, VxStepper, VxSwitch, VxTable, useToast, type TableColumn } from '@vex/ui'
+import { VxButton, VxChip, VxConfirm, VxDialog, VxEmptyState, VxField, VxInput, VxRadioGroup, VxSelect, VxStepper, VxSwitch, VxTable, useToast, type TableColumn } from '@vex/ui'
 import { computed, reactive, ref } from 'vue'
 import ChatLine from '@/components/ChatLine.vue'
+import TriggerCooldowns from '@/components/manage/TriggerCooldowns.vue'
+import TriggerTiming from '@/components/manage/TriggerTiming.vue'
 import { can, rankIn } from '@/lib/access'
 import { admin, NO_CHATTER, TRIGGER_EVENTS, type Trigger, type TriggerBody } from '@/lib/admin'
 import { errorText } from '@vex/platform-web'
 import { LOG_LEVELS } from '@/lib/modules'
 import { onOff, useAct } from '@/lib/useAct'
-import { conditions, cooldowns, matches, NEEDS } from '@/lib/triggers'
+import { conditions, cooldowns, matches, NEEDS, timingBody, timingFields, UNIT_S, type Unit } from '@/lib/triggers'
 import { api, type LanguageEvent } from '@/lib/api'
 
 const props = defineProps<{ login: string; sign: string; triggers: Trigger[]; capabilities: string[]; reload: () => Promise<void> }>()
@@ -55,20 +57,13 @@ function openCreate() {
   creating.value = true
 }
 function openEdit(t: Trigger) {
-  const every = typeof t.schedule.every_s === 'number' ? t.schedule.every_s : 900
-  const unit = every % 3600 === 0 ? 'h' : every % 60 === 0 ? 'm' : 's'
   Object.assign(form, blank(), {
     kind: t.type === 'listener' || t.type === 'timer' || t.type === 'cron' ? t.type : 'event',
     expr: t.expr,
     regex: typeof t.match.regex === 'string' ? t.match.regex : '',
     name: typeof t.match.name === 'string' ? t.match.name : '',
     event: t.type,
-    every: every / { s: 1, m: 60, h: 3600 }[unit],
-    unit,
-    cron: typeof t.schedule.cron === 'string' ? t.schedule.cron : '',
-    onlyLive: !!t.schedule.only_live,
-    minLines: typeof t.schedule.min_chat_lines === 'number' ? t.schedule.min_chat_lines : 0,
-    jitter: typeof t.schedule.jitter_s === 'number' ? Math.round(t.schedule.jitter_s / 60) : 0,
+    ...timingFields(t.schedule, 900, 's'),
     runAs: Math.min(t.run_as_rank, maxRank.value),
     log: t.log_level ?? 'output',
     cooldown: t.cooldown_s ?? 0,
@@ -110,7 +105,7 @@ const body = computed<TriggerBody | null>(() => {
     cooldown_s: form.cooldown,
     user_cooldown_s: hasChatter.value ? form.userCooldown : 0,
   }
-  const timing = { ...(form.onlyLive ? { only_live: true } : {}), ...(form.minLines ? { min_chat_lines: form.minLines } : {}) }
+  const timing = timingBody(form)
   switch (form.kind) {
     case 'listener':
       if (!form.regex.trim()) return null
@@ -121,7 +116,7 @@ const body = computed<TriggerBody | null>(() => {
       return {
         ...base,
         type: 'timer',
-        schedule: { every_s: form.every * { s: 1, m: 60, h: 3600 }[form.unit as 's' | 'm' | 'h'], ...timing, ...(form.jitter ? { jitter_s: form.jitter * 60 } : {}) },
+        schedule: { every_s: form.every * UNIT_S[form.unit as Unit], ...timing, ...(form.jitter ? { jitter_s: form.jitter * 60 } : {}) },
       }
     case 'cron':
       if (!form.cron.trim()) return null
@@ -252,42 +247,20 @@ const span = (t: Trigger, c: TableColumn) => (t.pack && c.key === 'enabled' ? 2 
         <VxField v-else-if="form.kind === 'event'" label="Event" :help="eventHelp">
           <template #default="{ id }"><VxSelect :id="id" v-model="form.event" :options="eventOptions" width="100%" :disabled="!!editing" /></template>
         </VxField>
-        <template v-else>
-          <template v-if="form.kind === 'timer'">
-            <VxField label="Every" help="Between a minute and a day.">
-              <template #default="{ id }">
-                <span class="every">
-                  <VxStepper :id="id" v-model="form.every" :min="1" :max="form.unit === 'h' ? 24 : form.unit === 'm' ? 1440 : 86400" />
-                  <VxSelect v-model="form.unit" :options="UNITS" width="140px" />
-                </span>
-              </template>
-            </VxField>
-            <VxField label="Jitter, in minutes" help="Waits up to this much longer each time, so timers don't line up. 0 is none.">
-              <template #default="{ id }"><VxStepper :id="id" v-model="form.jitter" :min="0" :max="1440" /></template>
-            </VxField>
-          </template>
-          <VxField v-else label="When" help="Five fields: minute hour day month weekday. 0 18 * * fri is 18:00 on Fridays.">
-            <template #default="{ id }"><VxInput :id="id" v-model="form.cron" mono placeholder="0 18 * * fri" /></template>
-          </VxField>
-          <VxCheckbox v-model="form.onlyLive" label="Only while the stream is live" />
-          <VxField label="Chat lines needed since it last ran" help="0 fires whatever chat does.">
-            <template #default="{ id }"><VxStepper :id="id" v-model="form.minLines" :min="0" :max="1000" /></template>
-          </VxField>
-        </template>
+        <TriggerTiming
+          v-else
+          :form="form"
+          :timer="form.kind === 'timer'"
+          :units="UNITS"
+          :min="1"
+          :max="form.unit === 'h' ? 24 : form.unit === 'm' ? 1440 : 86400"
+          every-help="Between a minute and a day."
+          cron-help="Five fields: minute hour day month weekday. 0 18 * * fri is 18:00 on Fridays."
+        />
         <VxField label="Expression" help="What it runs, as a custom command's body.">
           <template #default="{ id }"><VxInput :id="id" v-model="form.expr" mono placeholder="echo hi {$chatter.display}" /></template>
         </VxField>
-        <div class="cooldowns">
-          <VxField label="Cooldown" help="Seconds before it fires again anywhere in the channel. 0 is none.">
-            <template #default="{ id }"><VxStepper :id="id" v-model="form.cooldown" :min="0" :max="86400" :step="5" /></template>
-          </VxField>
-          <VxField
-            label="Per chatter"
-            :help="hasChatter ? 'Seconds before the same chatter sets it off again. 0 is none.' : 'Nobody sets this one off, so only the channel cooldown applies.'"
-          >
-            <template #default="{ id }"><VxStepper :id="id" v-model="form.userCooldown" :min="0" :max="86400" :step="5" :disabled="!hasChatter" /></template>
-          </VxField>
-        </div>
+        <TriggerCooldowns :form="form" :has-chatter="hasChatter" help="Seconds before it fires again anywhere in the channel. 0 is none." />
         <VxField label="Runs as rank" :help="`What it may do: at most your own rank here (${maxRank}).`">
           <template #default="{ id }"><VxStepper :id="id" v-model="form.runAs" :min="0" :max="maxRank" :step="10" /></template>
         </VxField>
@@ -316,8 +289,6 @@ const span = (t: Trigger, c: TableColumn) => (t.pack && c.key === 'enabled' ? 2 
 </template>
 
 <style scoped>
-.every { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pack-note { display: block; max-width: 18rem; }
-.cooldowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .test .result { flex-basis: 100%; display: grid; gap: 4px; overflow-wrap: anywhere; }
 </style>

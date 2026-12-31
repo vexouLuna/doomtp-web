@@ -11,9 +11,9 @@ import { errorText } from '@vex/platform-web'
 import ChatLine from '@/components/ChatLine.vue'
 import { admin, type MyCommand } from '@/lib/admin'
 import type { Param } from '@/lib/api'
-import { isAdmin } from '@/lib/access'
+import { ownChannels } from '@/lib/access'
 import { session } from '@/lib/session'
-import { site } from '@/lib/site'
+import { NAME } from '@/lib/format'
 import { useAct } from '@/lib/useAct'
 
 const route = useRoute()
@@ -23,9 +23,7 @@ const { data, error, reload } = useResource(() => admin.myCommands())
 const { busy, act } = useAct(reload)
 
 /** The channels the session may publish in: the ones it runs (every channel, for an admin). */
-const channels = computed(() =>
-  (isAdmin() ? (site.info?.channels ?? []).map((c) => c.login) : [...(session.channels ?? [])]).sort(),
-)
+const channels = computed(ownChannels)
 const channelOptions = computed(() => channels.value.map((c) => ({ value: c, label: `#${c}` })))
 
 /** Where a new command is written from: your own channel, else the first you moderate. */
@@ -33,7 +31,6 @@ const homeChannel = computed(() => {
   if (session.ownChannel?.joined) return session.ownChannel.login
   return Object.keys(session.channelRoles ?? {}).sort()[0] ?? ''
 })
-const NAME = /^[a-z0-9_]{1,32}$/
 /** Explain with `@name`, your own command whatever is published under its name, in a channel it is published in. */
 const tryIt = (c: MyCommand) => ({
   path: '/manage/explain',
@@ -130,8 +127,8 @@ function pickParam(p?: Param) {
     : { position: nextPosition(), name: '', type: 'str', required: false, choices: '', description: '' })
 }
 const paramOk = computed(() => /^[1-9][0-9]*\+?$/.test(param.position.trim()) && !!param.name.trim() && (param.type !== 'choice' || !!param.choices.trim()))
-async function afterParam() {
-  await reload()
+// act() has reloaded by now.
+function afterParam() {
   const fresh = data.value?.commands.find((c) => c.name === edit.name)
   if (fresh) edit.params = fresh.params ?? []
 }
@@ -140,12 +137,12 @@ async function saveParam() {
   const choices = param.type === 'choice' ? param.choices.split(',').map((s) => s.trim()).filter(Boolean) : undefined
   const body = { name: param.name.trim(), type: param.type, required: param.required, choices, description: param.description.trim() }
   if (await act('param', () => admin.setParam(edit.name, param.position.trim(), body), `Parameter ${param.position.trim()} saved`)) {
-    await afterParam()
+    afterParam()
     pickParam()
   }
 }
 async function dropParam(p: Param) {
-  if (await act(`param:${p.position}`, () => admin.deleteParam(edit.name, p.position), `Parameter ${p.position} removed`)) await afterParam()
+  if (await act(`param:${p.position}`, () => admin.deleteParam(edit.name, p.position), `Parameter ${p.position} removed`)) afterParam()
 }
 
 // ── versions ──
