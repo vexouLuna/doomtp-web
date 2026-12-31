@@ -10,13 +10,17 @@ export const every = (s: number) => (s % 3600 === 0 ? `${s / 3600}h` : s % 60 ==
 export function matches(t: Timed) {
   if (typeof t.match.regex === 'string') return t.match.regex
   if (typeof t.schedule.cron === 'string') return t.schedule.cron
-  if (typeof t.schedule.every_s === 'number') return `every ${every(t.schedule.every_s)}`
+  if (typeof t.schedule.every_s === 'number') {
+    // The bot only ever adds jitter: each wait is the interval plus a random part of it.
+    const jitter = typeof t.schedule.jitter_s === 'number' && t.schedule.jitter_s
+    return `every ${every(t.schedule.every_s)}${jitter ? `, plus up to ${every(jitter)}` : ''}`
+  }
   const rest = { ...t.match, ...t.schedule }
   return Object.keys(rest).length ? JSON.stringify(rest) : ''
 }
 
 export const conditions = (t: Timed) =>
-  [t.schedule.only_live && 'only live', t.schedule.min_chat_lines && `${t.schedule.min_chat_lines}+ lines`, t.schedule.jitter_s && `±${t.schedule.jitter_s}s`]
+  [t.schedule.only_live && 'only live', t.schedule.min_chat_lines && `${t.schedule.min_chat_lines}+ lines`]
     .filter(Boolean)
     .join(' · ')
 
@@ -39,7 +43,7 @@ export function timingFields(schedule: Record<string, unknown>, fallbackS: numbe
     cron: typeof schedule.cron === 'string' ? schedule.cron : '',
     onlyLive: !!schedule.only_live,
     minLines: typeof schedule.min_chat_lines === 'number' ? schedule.min_chat_lines : 0,
-    jitter: typeof schedule.jitter_s === 'number' ? Math.round(schedule.jitter_s / 60) : 0,
+    jitter: typeof schedule.jitter_s === 'number' ? schedule.jitter_s : 0,
   }
 }
 

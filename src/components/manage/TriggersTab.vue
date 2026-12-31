@@ -116,7 +116,7 @@ const body = computed<TriggerBody | null>(() => {
       return {
         ...base,
         type: 'timer',
-        schedule: { every_s: form.every * UNIT_S[form.unit as Unit], ...timing, ...(form.jitter ? { jitter_s: form.jitter * 60 } : {}) },
+        schedule: { every_s: form.every * UNIT_S[form.unit as Unit], ...timing, ...(form.jitter ? { jitter_s: form.jitter } : {}) },
       }
     case 'cron':
       if (!form.cron.trim()) return null
