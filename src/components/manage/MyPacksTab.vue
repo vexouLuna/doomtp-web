@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Your packs, as `pack` manages them in chat: a named set of your commands that is published and turned on and off
-// as one module. An internal member runs only when another command in the pack calls it. A pack's own triggers
+// as one module. An internal member runs only when the pack's own commands or triggers call it. A pack's own triggers
 // (ADR-0032) run wherever it is published. Each member's rank (ADR-0033) is the least a channel can require of it.
 import { VxButton, VxCheckbox, VxChip, VxConfirm, VxEmptyState, VxField, VxInput, VxLoadState, VxSelect, VxSwitch, VxTable, type TableColumn } from '@vex/ui'
 import { computed, reactive, ref } from 'vue'
@@ -87,7 +87,7 @@ const PACK_COMMAND_COLUMNS: TableColumn[] = [
                 :model-value="c.internal"
                 :disabled="busy.has(`in:${p.name}:${c.name}`)"
                 label="Internal"
-                @update:model-value="(on: boolean) => act(`in:${p.name}:${c.name}`, () => admin.addToPack(p.name, c.name, { internal: on }), on ? `${c.name} is internal: only ${p.name}'s commands can call it` : `${c.name} is public again`)"
+                @update:model-value="(on: boolean) => act(`in:${p.name}:${c.name}`, () => admin.addToPack(p.name, c.name, { internal: on }), on ? `${c.name} is internal: only ${p.name}'s commands and triggers can call it` : `${c.name} is public again`)"
               />
             </template>
             <template #cell-role="{ row: c }">
