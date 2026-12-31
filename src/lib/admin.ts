@@ -338,6 +338,9 @@ export interface Health {
 
 export const EXPLAIN_BADGES = ['subscriber', 'vip', 'moderator', 'lead_moderator'] as const
 
+const requirement = (pack: string, kind: string, name: string, owner?: string) =>
+  `/me/packs/${encodeURIComponent(pack)}/requirements/${kind}/${encodeURIComponent(name)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`
+
 export const admin = {
   session: () => request<Session>('/session'),
   login: (password: string) => request<Session>('/session', json('POST', { password })),
@@ -534,6 +537,10 @@ export const admin = {
     request<PackTrigger & { created: boolean }>(`/me/packs/${encodeURIComponent(pack)}/triggers/${encodeURIComponent(key)}`, json('PUT', body)),
   editPackTrigger: (pack: string, key: string, patch: { enabled?: boolean; cooldown_s?: number; user_cooldown_s?: number }) =>
     request<PackTrigger>(`/me/packs/${encodeURIComponent(pack)}/triggers/${encodeURIComponent(key)}`, json('PATCH', patch)),
+  /** Without `owner`: your own, else the one published everywhere. */
+  requireInPack: (pack: string, kind: PackRequirement['kind'], name: string, owner?: string) =>
+    request<MyPack>(requirement(pack, kind, name, owner), json('PUT')),
+  unrequireInPack: (pack: string, r: PackRequirement) => request<MyPack>(requirement(pack, r.kind, r.name, r.owner), json('DELETE')),
   deletePackTrigger: (pack: string, key: string) =>
     request<unknown>(`/me/packs/${encodeURIComponent(pack)}/triggers/${encodeURIComponent(key)}`, json('DELETE')),
   myVariables: () => request<{ variables: MyVariable[] }>('/me/variables'),
@@ -663,6 +670,19 @@ export interface MyPack {
   published: string[]
   /** Its own triggers (ADR-0032); left out by bots before them. */
   triggers?: PackTrigger[]
+  /** What else its commands and triggers may call (ADR-0042); left out by bots before doomtp-bot #342. */
+  requires?: PackRequirement[]
+  /** What its commands call that isn't in it or in `requires`: those calls are refused when they run. */
+  undeclared?: string[]
+}
+/** Another pack, or one command, that a pack may call. */
+export interface PackRequirement {
+  kind: 'pack' | 'command'
+  name: string
+  /** Whose it is, by login. */
+  owner: string
+  /** What it lets the pack call now: none once it was deleted, emptied or made internal. */
+  commands: string[]
 }
 export interface MyVariable {
   namespace: string

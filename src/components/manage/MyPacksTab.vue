@@ -9,6 +9,7 @@ import { errorText } from '@vex/platform-web'
 import { admin, type MyPack } from '@/lib/admin'
 import { NAME } from '@/lib/format'
 import { useAct } from '@/lib/useAct'
+import PackRequirements from './PackRequirements.vue'
 import PackTriggers from './PackTriggers.vue'
 
 const { data, error, reload } = useResource(async () => {
@@ -58,7 +59,7 @@ const PACK_COMMAND_COLUMNS: TableColumn[] = [
         <p class="vx-muted intro">
           A pack is a set of your commands published as one module, which a channel turns on and off as a whole. Each
           command's rank is the least a channel can require of it: a channel can raise it, not lower it. Its triggers run
-          on their own wherever it is published. Publish one from a channel's Published tab. Sharing it lets
+          on their own wherever it is published. To call commands from outside the pack, list them under Requires. Publish one from a channel's Published tab. Sharing it lets
           others publish it too, once every command in it is shared.
         </p>
         <VxEmptyState v-if="!data.packs.length" title="No packs yet" text="Create one below." />
@@ -117,6 +118,7 @@ const PACK_COMMAND_COLUMNS: TableColumn[] = [
             <VxCheckbox v-model="addFor(p).internal" label="Internal" />
             <VxButton type="submit" size="sm" :loading="busy.has(`add:${p.name}`)" :disabled="!addFor(p).command">Add</VxButton>
           </form>
+          <PackRequirements v-if="p.requires" :pack="p" :reload="reload" />
           <PackTriggers v-if="p.triggers" :pack="p" :reload="reload" />
         </div>
 
