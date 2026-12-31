@@ -75,7 +75,7 @@ const body = computed<PackTriggerBody | null>(() => {
   if (!expr || !KEY.test(key.value)) return null
   const base = { expr, cooldown_s: form.cooldown, user_cooldown_s: hasChatter.value ? form.userCooldown : 0 }
   const timing = timingBody(form)
-  const jitter = form.jitter ? { jitter_s: form.jitter * 60 } : {}
+  const jitter = form.jitter ? { jitter_s: form.jitter } : {}
   switch (form.kind) {
     case 'listener':
       return form.regex.trim() ? { ...base, type: 'listener', match: { regex: form.regex.trim() } } : null

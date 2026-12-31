@@ -24,8 +24,8 @@ defineProps<{
         </span>
       </template>
     </VxField>
-    <VxField label="Jitter, in minutes" help="Waits up to this much longer each time, so timers don't line up. 0 is none.">
-      <template #default="{ id }"><VxStepper :id="id" v-model="form.jitter" :min="0" :max="1440" /></template>
+    <VxField label="Random extra wait (jitter), in seconds" help="Adds a random wait of up to this long each time, so timers don't all fire together. 0 is none.">
+      <template #default="{ id }"><VxStepper :id="id" v-model="form.jitter" :min="0" :max="86400" /></template>
     </VxField>
   </template>
   <VxField v-else label="When" :help="cronHelp">
