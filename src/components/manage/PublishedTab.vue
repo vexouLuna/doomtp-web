@@ -202,7 +202,7 @@ const NOT_HERE_COLUMNS: TableColumn[] = [
       <VxTable wrap headless class="vx-panel" :columns="NOT_HERE_COLUMNS" :rows="mine.data.value.notHere" row-key="id" label="Your commands not published here">
         <template #cell-name="{ row: c }">
           <span class="vx-mono">{{ c.name }}</span>
-          <div v-if="c.summary" class="vx-muted small">{{ c.summary }}</div>
+          <div v-if="c.summary" class="vx-muted small summary">{{ c.summary }}</div>
         </template>
         <template #cell-body="{ row: c }"><ChatLine :lines="c.body" :sign="sign" context="body" /></template>
         <template #cell-actions="{ row: c }"><VxButton size="sm" variant="ghost" @click="openPublish(c.name)">Publish</VxButton></template>
@@ -310,6 +310,6 @@ const NOT_HERE_COLUMNS: TableColumn[] = [
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .head .sub { margin: 0; }
 .head .actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.body { max-width: 26rem; }
+:deep(td.body) { min-width: 20rem; max-width: 40rem; }
 .vars { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 </style>

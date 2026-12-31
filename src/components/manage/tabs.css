@@ -2,6 +2,8 @@
 .mtab .intro { margin: 0 0 10px; }
 .mtab .small { font-size: 12px; }
 .mtab .end { text-align: right; white-space: nowrap; }
+/* Under a name, in a column that keeps names on one line: a long one wraps instead of pushing the rest away. */
+.mtab .summary { min-width: 10rem; max-width: 16rem; white-space: normal; overflow-wrap: anywhere; }
 .mtab .wrap { overflow-wrap: anywhere; }
 .mtab .nowrap { white-space: nowrap; }
 .mtab .table-scroll > table { min-width: 30rem; }

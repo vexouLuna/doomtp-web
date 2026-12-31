@@ -37,6 +37,38 @@
 .dtb-raw { opacity: 0.8; }
 .dtb-error { text-decoration: underline wavy var(--vx-bad); }
 
+/* ---------- Expression editor ----------
+   The bot's editor, themed through its --dtb-* properties (doomtp-bot web-editor/README.md, "Theming"). */
+dtb-editor {
+  --dtb-bg: var(--vx-surface);
+  --dtb-raised: var(--vx-surface-2);
+  --dtb-ink: var(--vx-ink);
+  --dtb-muted: var(--vx-muted);
+  --dtb-line: var(--vx-line);
+  --dtb-accent: var(--vx-accent);
+  --dtb-accent-ink: var(--vx-bg);
+  --dtb-ok: var(--vx-ok);
+  --dtb-bad: var(--vx-bad);
+  --dtb-font: var(--vx-font-mono);
+  --dtb-font-size: 14px;
+  --dtb-small-font-size: 13px;
+  --dtb-radius: var(--vx-radius-sm);
+  --dtb-gap: 8px;
+  --dtb-control-height: var(--vx-ctl);
+}
+/* The textarea it upgrades, as it looks before the script loads (or without it). */
+dtb-editor textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: var(--vx-font-mono);
+  font-size: 14px;
+  color: var(--vx-ink);
+  background: var(--vx-surface);
+  border: 1px solid var(--vx-line);
+  border-radius: var(--vx-radius-sm);
+  resize: vertical;
+}
+
 /* Anchors land a header's height plus a gap below the top, whether the browser, the router or lib/hash.ts scrolls. */
 html { scroll-padding-top: calc(var(--vx-head-h) + 16px); }
 

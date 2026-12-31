@@ -51,6 +51,8 @@ onMounted(loadLexer)
 </template>
 
 <style scoped>
+/* A body written over several lines reads as it was written, in a table too. */
+code.dtb { white-space: pre-wrap; }
 .codewrap { position: relative; }
 .codewrap pre { padding-right: 9rem; }
 .tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }

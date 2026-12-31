@@ -3,12 +3,13 @@
 // it, look back through its versions and revert, delete it; and your aliases for other people's commands.
 // A command is written "from" a channel, as `cc add` is typed in one: that channel's create role, filter and
 // command sign apply. Publishing one (or an alias) in a channel is `cc publish` typed there: its publish role applies.
-import { VxButton, VxCheckbox, VxChip, VxConfirm, VxDialog, VxEmptyState, VxField, VxInput, VxLoadState, VxSelect, VxSwitch, VxTable, VxTextarea, timeAgo, useToast, type TableColumn } from '@vex/ui'
+import { VxButton, VxCheckbox, VxChip, VxConfirm, VxDialog, VxEmptyState, VxField, VxInput, VxLoadState, VxSelect, VxSwitch, VxTable, timeAgo, useToast, type TableColumn } from '@vex/ui'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useResource } from '@vex/ui/utils'
 import { errorText } from '@vex/platform-web'
 import ChatLine from '@/components/ChatLine.vue'
+import ExprInput from '@/components/ExprInput.vue'
 import { admin, type MyCommand } from '@/lib/admin'
 import type { Param } from '@/lib/api'
 import { ownChannels } from '@/lib/access'
@@ -173,7 +174,6 @@ const ACTIONS: TableColumn = { key: 'actions', label: '', align: 'right', nowrap
 const COLUMNS: TableColumn[] = [
   { key: 'name', label: 'Command', nowrap: true },
   { key: 'body', label: 'Body', wrap: true, class: 'wrap body' },
-  { key: 'version', label: 'Version', mono: true, muted: true },
   { key: 'where', label: 'Published', class: 'small' },
   ACTIONS,
 ]
@@ -211,12 +211,11 @@ const VERSION_COLUMNS: TableColumn[] = [
         <VxEmptyState v-if="!data.commands.length" title="No commands yet" text="Write one here, or with !cc add in a channel the bot is in." />
         <VxTable wrap v-else class="vx-panel" :columns="COLUMNS" :rows="data.commands" row-key="id" label="Your commands">
           <template #cell-name="{ row: c }">
-            <span class="vx-mono">{{ c.name }}</span>
+            <span class="vx-mono">{{ c.name }}</span> <span class="vx-mono vx-muted small">v{{ c.version }}</span>
             <VxChip v-if="c.shareable" tone="accent" class="chip">shared</VxChip>
-            <div v-if="c.summary" class="vx-muted small">{{ c.summary }}</div>
+            <div v-if="c.summary" class="vx-muted small summary">{{ c.summary }}</div>
           </template>
           <template #cell-body="{ row: c }"><ChatLine :lines="c.body" sign="!" context="body" /></template>
-          <template #cell-version="{ row: c }">v{{ c.version }}</template>
           <template #cell-where="{ row: c }">
             <div v-for="w in where(c)" :key="w">{{ w }}</div>
             <span v-if="!where(c).length" class="vx-muted">nowhere yet: chat can't run it until it's published</span>
@@ -260,7 +259,7 @@ const VERSION_COLUMNS: TableColumn[] = [
           <template #default="{ id }"><VxInput :id="id" v-model="draft.channel" mono placeholder="channel" /></template>
         </VxField>
         <VxField label="Body" help="An expression, as after !cc add <name>.">
-          <template #default="{ id }"><VxTextarea :id="id" v-model="draft.body" mono spellcheck="false" placeholder="echo {$chatter.name} hugs {arg.1}" /></template>
+          <template #default="{ id }"><ExprInput :id="id" v-model="draft.body" :channel="clean(draft.channel)" placeholder="echo {$chatter.name} hugs {arg.1}" /></template>
         </VxField>
         <VxField label="Summary" help="Optional: one line for help and lists.">
           <template #default="{ id }"><VxInput :id="id" v-model="draft.summary" /></template>
@@ -276,7 +275,7 @@ const VERSION_COLUMNS: TableColumn[] = [
     <VxDialog v-model:open="edit.open" :title="`Edit ${edit.name}`" width="680px">
       <form id="edit-cmd" class="dialog-form" @submit.prevent="saveEdit">
         <VxField label="Body">
-          <template #default="{ id }"><VxTextarea :id="id" v-model="edit.body" mono spellcheck="false" /></template>
+          <template #default="{ id }"><ExprInput :id="id" v-model="edit.body" :channel="clean(edit.channel)" /></template>
         </VxField>
         <VxField v-if="editPatch.body" label="Checked in" help="The channel whose word filter and sign the new body is checked against; empty: the bot-wide filter.">
           <template #default="{ id }"><VxInput :id="id" v-model="edit.channel" mono /></template>
@@ -402,7 +401,7 @@ const VERSION_COLUMNS: TableColumn[] = [
 .head .intro { flex: 1 1 24rem; }
 .head .sub { margin: 0; }
 .chip { margin-left: 6px; }
-:deep(.body) { max-width: 26rem; }
+:deep(td.body) { min-width: 20rem; max-width: 40rem; }
 .params { margin-bottom: 10px; }
 .param-form .pos { width: 5rem; }
 .param-form .grow { flex: 1 1 14rem; }

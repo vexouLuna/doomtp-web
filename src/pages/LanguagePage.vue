@@ -7,6 +7,7 @@ import ChatLine from '@/components/ChatLine.vue'
 import Cmd from '@/components/Cmd.vue'
 import DtpShell from '@/components/DtpShell.vue'
 import { api } from '@/lib/api'
+import { loadEditor } from '@/lib/editor'
 import { defaultSign, loadSite } from '@/lib/site'
 
 const { data, error, reload } = useResource(async () => {
@@ -17,16 +18,7 @@ const p = computed(defaultSign)
 const example = computed(() => `${p.value}random 1-6 | echo you rolled {_1}`)
 const shape = computed(() => `${p.value}command argument "an argument with spaces" | other {_1} && third -> channel.saved`)
 
-// The bot's own editor (a web component in /static/editor/editor.js, served by the bot on this origin). It upgrades
-// the <textarea> it wraps once the script loads; until then, or without it, the textarea is an ordinary text box.
-const EDITOR_SRC = '/static/editor/editor.js'
-onMounted(() => {
-  if (customElements.get('dtb-editor') || document.querySelector(`script[src="${EDITOR_SRC}"]`)) return
-  const script = document.createElement('script')
-  script.src = EDITOR_SRC
-  script.defer = true
-  document.head.appendChild(script)
-})
+onMounted(loadEditor)
 
 const REFERENCES = [
   ['{_1}, {_2}', 'the result of an earlier command in the same line'],
@@ -253,37 +245,7 @@ const limits = computed(() => {
 /* One name a line, so the meaning stays beside it at phone width instead of scrolling away. */
 .names code { display: block; width: max-content; max-width: 100%; margin: 2px 0; }
 
-/* The bot's editor, themed through its --dtb-* properties (doomtp-bot web-editor/README.md, "Theming"). */
-.editor {
-  --dtb-bg: var(--vx-surface);
-  --dtb-raised: var(--vx-surface-2);
-  --dtb-ink: var(--vx-ink);
-  --dtb-muted: var(--vx-muted);
-  --dtb-line: var(--vx-line);
-  --dtb-accent: var(--vx-accent);
-  --dtb-accent-ink: var(--vx-bg);
-  --dtb-ok: var(--vx-ok);
-  --dtb-bad: var(--vx-bad);
-  --dtb-font: var(--vx-font-mono);
-  --dtb-font-size: 14px;
-  --dtb-small-font-size: 13px;
-  --dtb-radius: var(--vx-radius-sm);
-  --dtb-gap: 8px;
-  --dtb-control-height: var(--vx-ctl);
-  margin: 0 0 8px;
-}
-/* The textarea it upgrades, as it looks before the script loads (or without it). */
-.editor textarea {
-  width: 100%;
-  padding: 10px 12px;
-  font-family: var(--vx-font-mono);
-  font-size: 14px;
-  color: var(--vx-ink);
-  background: var(--vx-surface);
-  border: 1px solid var(--vx-line);
-  border-radius: var(--vx-radius-sm);
-  resize: vertical;
-}
+.editor { margin: 0 0 8px; }
 
 .railroad { margin: 0 0 16px; }
 .railroad figcaption { margin-bottom: 4px; }

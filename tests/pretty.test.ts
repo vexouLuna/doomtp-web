@@ -16,3 +16,7 @@ test('nested groups and quotes', () => {
     '!a "x  y"\n&& ifelse {1} (\n  ifelse {2} (\n    !b\n  ) (\n    !c\n  )\n)',
   )
 })
+
+test('a command its author already spread over lines is left alone', () => {
+  expect(prettyEdits('ifelse {1 == 1} (\n  echo a\n) ( echo b ) && echo c | echo {_}')).toEqual([])
+})
