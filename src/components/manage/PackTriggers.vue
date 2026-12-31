@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One of your packs' own triggers (ADR-0032), as `cc pack trigger` manages them in chat. They fire in every channel
-// where the pack is published and its module is on, at everyone's rank, and may call only the pack's public commands
-// and the built-ins. A pack's clock fires at most every 15 minutes, and a pack has at most 10 triggers.
+// where the pack is published and its module is on, at everyone's rank, and may call only the pack's public commands,
+// what the pack requires (ADR-0042) and the built-ins. A pack's clock fires at most every 15 minutes, and a pack has at most 10 triggers.
 import { VxButton, VxChip, VxConfirm, VxDialog, VxField, VxInput, VxRadioGroup, VxSelect, VxSwitch, VxTable, type TableColumn } from '@vex/ui'
 import { computed, reactive, ref } from 'vue'
 import ChatLine from '@/components/ChatLine.vue'
@@ -140,7 +140,7 @@ const TRIGGER_COLUMNS: TableColumn[] = [
 
     <VxDialog v-model:open="open" :title="editing ? `Edit ${pack.name} trigger ${editing.key}` : `New trigger in ${pack.name}`" width="560px">
       <p class="vx-muted small intro">
-        It runs {{ where }}, at everyone's rank. It can call this pack's public commands and the built-ins. A channel
+        It runs {{ where }}, at everyone's rank. It can call this pack's public commands, what the pack requires and the built-ins. A channel
         turns it off with the {{ pack.name }} module.
       </p>
       <form id="pack-trigger-form" class="dialog-form" @submit.prevent="save">
@@ -164,7 +164,7 @@ const TRIGGER_COLUMNS: TableColumn[] = [
           every-help="Between 15 minutes and a day."
           cron-help="minute hour day month weekday, at most every 15 minutes. 0 18 * * fri is 18:00 on Fridays."
         />
-        <VxField label="Expression" help="What it runs: this pack's public commands and the built-ins.">
+        <VxField label="Expression" help="What it runs: this pack's public commands, what the pack requires and the built-ins.">
           <template #default="{ id }"><VxInput :id="id" v-model="form.expr" mono placeholder="echo hi {$chatter.display}" /></template>
         </VxField>
         <TriggerCooldowns :form="form" :has-chatter="hasChatter" help="Seconds before it fires again in a channel. 0 is none." />
