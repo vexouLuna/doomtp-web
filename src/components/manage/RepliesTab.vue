@@ -10,6 +10,7 @@ import ChatLine from '@/components/ChatLine.vue'
 import ExprInput from '@/components/ExprInput.vue'
 import { can } from '@/lib/access'
 import { admin, CALLBACK_KINDS, type Callback } from '@/lib/admin'
+import { keepUnsaved } from '@/lib/unsaved'
 import { useAct } from '@/lib/useAct'
 
 const props = defineProps<{ login: string; sign: string; modules: string[]; commands: string[] }>()
@@ -68,6 +69,15 @@ async function saveEcho() {
   if (!echoName.value || !echo.text.trim()) return
   if (await act('ce', () => admin.setCustomecho(props.login, echoName.value, echo.text.trim()), `${props.sign}${echoName.value} wording saved`)) echo.open = false
 }
+
+keepUnsaved(
+  `replies:${props.login}`,
+  () => (reply.open || echo.open ? { reply, echo } : null),
+  (kept) => {
+    Object.assign(reply, kept.reply)
+    Object.assign(echo, kept.echo)
+  },
+)
 </script>
 
 <template>

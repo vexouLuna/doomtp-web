@@ -13,6 +13,7 @@ import { can, rankIn } from '@/lib/access'
 import { admin, NO_CHATTER, TRIGGER_EVENTS, type Trigger, type TriggerBody } from '@/lib/admin'
 import { errorText } from '@vex/platform-web'
 import { LOG_LEVELS } from '@/lib/modules'
+import { keepUnsaved } from '@/lib/unsaved'
 import { onOff, useAct } from '@/lib/useAct'
 import { conditions, cooldowns, matches, NEEDS, timingBody, timingFields, UNIT_S, type Unit } from '@/lib/triggers'
 import { api, type LanguageEvent } from '@/lib/api'
@@ -73,6 +74,15 @@ function openEdit(t: Trigger) {
   editing.value = t
   creating.value = true
 }
+keepUnsaved(
+  `trigger:${props.login}`,
+  () => (creating.value ? { form, editing: editing.value } : null),
+  (kept) => {
+    Object.assign(form, kept.form)
+    editing.value = kept.editing
+    creating.value = true
+  },
+)
 const kindOptions = KINDS.map((k) => ({ value: k.value, label: `${k.label}: ${k.hint}` }))
 const eventOptions = computed(() =>
   TRIGGER_EVENTS.map((e) => {
