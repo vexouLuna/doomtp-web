@@ -1,0 +1,1 @@
+import{aT as e,aU as a}from"./index-ET7ollFr.js";const s=new e({base:"/api/v2",csrf:()=>a.csrf,onUnauthorized:()=>a.onUnauthorized?.(),credentials:"same-origin"}),r=n=>`channel:${n}`;export{r as c,s as p};

@@ -1,0 +1,1 @@
+const t=`/static/editor/editor.js?v=${"cd4f5e8451bc14f5415c214e5ec4beed61b9bae3".slice(0,7)}`;function c(){if(customElements.get("dtb-editor")||document.querySelector(`script[src="${t}"]`))return;const e=document.createElement("script");e.src=t,e.defer=!0,document.head.appendChild(e)}export{c as l};

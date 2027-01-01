@@ -1,0 +1,1 @@
+import{l as c,a as i}from"./index-ET7ollFr.js";async function l(){const o=(await c())?.channels.map(n=>n.login)??[],s=await Promise.all(o.map(n=>i.channelStats(n).catch(()=>null)));return Object.fromEntries(o.map((n,t)=>[n,s[t]]))}const r=a=>a===void 0?"—":a?"yes":"no";export{l as c,r as y};

@@ -1,0 +1,1 @@
+import{y as f,af as u,ag as i}from"./index-ET7ollFr.js";function w(t){const n=i(),a=u(new Set);async function e(o,r,s){a.add(o);try{return await r(),n.show(s),await t(),!0}catch(c){return n.show(f(c),{kind:"error",duration:5e3}),!1}finally{a.delete(o)}}return{busy:a,act:e}}const l=t=>t?"on":"off";export{l as o,w as u};

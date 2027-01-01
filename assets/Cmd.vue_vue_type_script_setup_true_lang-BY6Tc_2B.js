@@ -1,0 +1,1 @@
+import{d as t,o,c as a,n as i,p as c}from"./index-ET7ollFr.js";import{C as r}from"./ChatLine-BM3WhUSh.js";const g=t({__name:"Cmd",props:{t:{},sign:{}},setup(n){const e=n,s=i(()=>e.sign??c());return(p,l)=>(o(),a(r,{lines:`${s.value}${n.t}`,sign:s.value},null,8,["lines","sign"]))}});export{g as _};
