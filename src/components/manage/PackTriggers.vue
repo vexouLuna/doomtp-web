@@ -10,6 +10,7 @@ import TriggerCooldowns from '@/components/manage/TriggerCooldowns.vue'
 import TriggerTiming from '@/components/manage/TriggerTiming.vue'
 import { admin, NO_CHATTER, PACK_MIN_EVERY_S, TRIGGER_EVENTS, type MyPack, type PackTrigger, type PackTriggerBody } from '@/lib/admin'
 import { conditions, cooldowns, matches, NEEDS, timingBody, timingFields, UNIT_S, type Unit } from '@/lib/triggers'
+import { keepUnsaved } from '@/lib/unsaved'
 import { onOff, useAct } from '@/lib/useAct'
 
 const props = defineProps<{ pack: MyPack; reload: () => Promise<unknown> }>()
@@ -96,6 +97,15 @@ async function save() {
     open.value = false
   }
 }
+keepUnsaved(
+  `pack-trigger:${props.pack.name}`,
+  () => (open.value ? { form, editing: editing.value } : null),
+  (kept) => {
+    Object.assign(form, kept.form)
+    editing.value = kept.editing
+    open.value = true
+  },
+)
 const deleting = ref<string | null>(null)
 const where = computed(() => (props.pack.published.length ? 'wherever the pack is published' : 'once the pack is published'))
 const TRIGGER_COLUMNS: TableColumn[] = [

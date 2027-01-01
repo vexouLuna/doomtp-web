@@ -15,6 +15,7 @@ import type { Param } from '@/lib/api'
 import { ownChannels } from '@/lib/access'
 import { session } from '@/lib/session'
 import { NAME } from '@/lib/format'
+import { keepUnsaved } from '@/lib/unsaved'
 import { useAct } from '@/lib/useAct'
 
 const route = useRoute()
@@ -145,6 +146,17 @@ async function saveParam() {
 async function dropParam(p: Param) {
   if (await act(`param:${p.position}`, () => admin.deleteParam(edit.name, p.position), `Parameter ${p.position} removed`)) afterParam()
 }
+
+keepUnsaved(
+  'my-commands',
+  () => (draft.open || edit.open ? { draft, edit, editing: editing.value, param } : null),
+  (kept) => {
+    Object.assign(draft, kept.draft)
+    editing.value = kept.editing
+    Object.assign(edit, kept.edit)
+    Object.assign(param, kept.param)
+  },
+)
 
 // ── versions ──
 const history = ref<string | null>(null)

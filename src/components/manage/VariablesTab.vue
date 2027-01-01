@@ -14,6 +14,7 @@ import type { Role } from '@/lib/api'
 import { shown, typedValue } from '@/lib/format'
 import { latest } from '@/lib/latest'
 import { session } from '@/lib/session'
+import { keepUnsaved } from '@/lib/unsaved'
 import { useAct } from '@/lib/useAct'
 import UserRef from '../UserRef.vue'
 
@@ -75,6 +76,7 @@ async function save() {
   if (!name.value) return
   if (await act('v-set', () => admin.setVariable(props.login, name.value, typedValue(draft.value)), `channel.${name.value} saved`)) draft.open = false
 }
+keepUnsaved(`variable:${props.login}`, () => (draft.open ? draft : null), (kept) => Object.assign(draft, kept))
 const deleting = ref<string | null>(null)
 
 // ── the other namespaces: filtered on the bot, a page at a time ──

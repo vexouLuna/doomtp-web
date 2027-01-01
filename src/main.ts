@@ -16,6 +16,7 @@ import { isAdmin } from './lib/access'
 import { account } from './lib/account'
 import { hashPosition } from './lib/hash'
 import { ensure, session, setExpiredHandler, twitchLoginUrl } from './lib/session'
+import { storeUnsaved } from './lib/unsaved'
 
 // The same URLs as the bot's own pages, so links already out there (chat's explain links included) keep working.
 const router = createRouter({
@@ -60,6 +61,7 @@ syncDocumentTitle(router, 'doomtp-bot')
 
 // A session that ends mid-use sends the visitor to the sign-in page, which says why and brings them back.
 setExpiredHandler(() => {
+  storeUnsaved()
   const here = router.currentRoute.value
   if (here.path.startsWith('/manage')) router.push({ path: '/admin/login', query: { next: here.fullPath } })
 })
